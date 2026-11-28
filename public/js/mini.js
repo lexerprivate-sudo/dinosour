@@ -195,6 +195,12 @@ function onMessage(event) {
     paintProgress();
     if (track.duration && track.position >= track.duration - 2) {
       store.removeResume(track.id);
+      // Let the queue continue when autoplay is on, instead of just closing.
+      if (store.state.autoplay && !pausedByUser) {
+        const hadNext = store.queueList().some((v) => v && v.id && v.id !== track.id);
+        mediaTarget.next();
+        if (hadNext) return;
+      }
       closeMini({ savePosition: false });
       return;
     }
@@ -210,6 +216,11 @@ function onMessage(event) {
     if (info.playerState === 0) {
       wantPlaying = false;
       store.removeResume(track.id);
+      if (store.state.autoplay && !pausedByUser) {
+        const hadNext = store.queueList().some((v) => v && v.id && v.id !== track.id);
+        mediaTarget.next();
+        if (hadNext) return;
+      }
       closeMini({ savePosition: false });
       return;
     }

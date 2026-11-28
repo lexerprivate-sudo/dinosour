@@ -562,7 +562,10 @@ export const store = {
     if (!filters.kw.length && !filters.ch.length) return false;
     const title = String(video.title || '').toLowerCase();
     const channel = String(video.channel || '').toLowerCase().trim();
-    if (filters.ch.some((c) => channel.includes(c))) return true;
+    // Catalog videos store a channel ID in `channel` and the display name in
+    // `channelData.name` — check both so hiding a named channel really works.
+    const displayName = String(video.channelData?.name || '').toLowerCase().trim();
+    if (filters.ch.some((c) => channel.includes(c) || (displayName && displayName.includes(c)))) return true;
     return filters.kw.some((k) => title.includes(k));
   },
 

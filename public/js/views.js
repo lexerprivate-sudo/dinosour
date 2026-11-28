@@ -253,15 +253,17 @@ export async function mountTrending(root, { period, category, sort } = {}) {
         : parseViews(b.viewsText) - parseViews(a.viewsText)
     );
     const limit = state.limits.get(name) || pageLimit();
-    const chosen = ranked.slice(0, limit);
-    const visible = chosen.filter((v) => !store.isFiltered(v));
+    // Filter before slicing so hidden videos don't consume page slots.
+    const filtered = ranked.filter((v) => !store.isFiltered(v));
+    const chosen = filtered.slice(0, limit);
+    const visible = chosen;
     const note = !cached.inPeriod.length && cached.unique.length
       ? '<p class="trend-note">No uploads found in this period — showing the most popular available.</p>'
       : '';
     grid.innerHTML = visible.length
       ? `${note}<div class="grid">${visible.map(ytCardHtml).join('')}</div>`
       : trendEmpty(name, true);
-    if (more) more.hidden = chosen.length >= ranked.length;
+    if (more) more.hidden = chosen.length >= filtered.length;
   };
 
   const refreshChips = (section) => {
@@ -1083,11 +1085,14 @@ export async function mountResults(root, query, sort = 'relevance') {
       if (!shown) {
         setStatus(all.length ? `All results for “${query}” are hidden by your filters.` : `No results for “${query}”.`);
       }
-    } catch {
+    } catch (err) {
       if (!alive()) return;
       failed = true;
       if (!nextPage) list.innerHTML = '';
-      setStatus('Couldn’t load YouTube results.');
+      // Surface the real upstream reason (502 / rate limit / timeout) when
+      // available, falling back to a generic message.
+      const reason = typeof err?.message === 'string' ? err.message.trim() : '';
+      setStatus(reason || 'Couldn’t load YouTube results.');
       more.hidden = false;
       more.textContent = 'Try again';
       more.dataset.retry = nextPage ? '1' : '0';
@@ -2087,8 +2092,11 @@ export function mountRemoteWatch(root, id) {
         skippedError = true;
         const alt = nextUp();
         if (alt && alt.id !== id) {
-          toast('Video unavailable — skipping to the next one.');
+          // playNext() is guarded against double transitions; only toast when
+          // it actually accepts the skip.
+          const before = location.href;
           playNext(alt);
+          if (location.href !== before) toast('Video unavailable — skipping to the next one.');
         } else {
           toast('This video is unavailable.');
         }

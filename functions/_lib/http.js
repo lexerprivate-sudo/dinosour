@@ -24,10 +24,11 @@ export async function cachedJson(request, maxAge, build) {
     }
   }
 
-  const { body, status = 200 } = await build();
-  const response = json(body, { status, maxAge: status === 200 ? maxAge : 0 });
+  const { body, status = 200, maxAge: builtMaxAge } = await build();
+  const age = builtMaxAge === undefined ? maxAge : builtMaxAge;
+  const response = json(body, { status, maxAge: status === 200 ? age : 0 });
 
-  if (cache && cacheKey && status === 200) {
+  if (cache && cacheKey && status === 200 && age > 0) {
     try {
       await cache.put(cacheKey, response.clone());
     } catch {

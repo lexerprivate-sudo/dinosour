@@ -54,8 +54,12 @@ public class PlayerService extends MediaSessionService {
             // locks itself when configured; the app should not hand-roll them.
             // Mirrors NewPipe's initPlayback (REA): ExoPlayer owns audio focus and
             // wake locks; platform diagnostics disabled; media tunneling on.
+            AudioAttributes audio = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build();
             ExoPlayer player = new ExoPlayer.Builder(this)
-                    .setAudioAttributes(AudioAttributes.DEFAULT, true)
+                    .setAudioAttributes(audio, true)
                     .setHandleAudioBecomingNoisy(true)
                     .setWakeMode(C.WAKE_MODE_NETWORK)
                     .setUsePlatformDiagnostics(false)

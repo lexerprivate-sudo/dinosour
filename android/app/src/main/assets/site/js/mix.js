@@ -332,9 +332,9 @@ export function dedupeTracks(videos, seedTitle = '', limit = 12, perArtist = 2, 
     // them; a Tagalog seed keeps Tagalog songs. Mismatches are dropped only
     // when an explicit marker exists, so unmarked songs are not lost.
     const candidateLanguage = languageOf(v);
-    // Drop only candidates with an explicit, conflicting language marker —
-    // unmarked songs may well be in the seed's language.
-    if (candidateLanguage !== 'unknown' && candidateLanguage !== seedLanguage) continue;
+    // Only drop a conflicting language when we actually know the seed's
+    // language. An unmarked seed must keep explicitly-tagged candidates.
+    if (seedLanguage !== 'unknown' && candidateLanguage !== 'unknown' && candidateLanguage !== seedLanguage) continue;
     const heads = songHeads(v.title);
     if (seedTitle && isSameSong(v.title, seedTitle)) continue;
     if (seedHead && heads.has(seedHead)) continue;
