@@ -331,7 +331,10 @@ export function dedupeTracks(videos, seedTitle = '', limit = 12, perArtist = 2, 
     // into Tagalog/OPM uploads just because YouTube's regional search favours
     // them; a Tagalog seed keeps Tagalog songs. Mismatches are dropped only
     // when an explicit marker exists, so unmarked songs are not lost.
-    if (languageOf(v) !== 'english' && languageOf(v) !== seedLanguage) continue;
+    const candidateLanguage = languageOf(v);
+    // Drop only candidates with an explicit, conflicting language marker —
+    // unmarked songs may well be in the seed's language.
+    if (candidateLanguage !== 'unknown' && candidateLanguage !== seedLanguage) continue;
     const heads = songHeads(v.title);
     if (seedTitle && isSameSong(v.title, seedTitle)) continue;
     if (seedHead && heads.has(seedHead)) continue;

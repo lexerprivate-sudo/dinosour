@@ -22,6 +22,7 @@ let lastNudge = 0;
 let lastResumeAt = 0;
 let keepAliveTimer = null;
 let sleepTimerHandle = null;
+let skippedError = false;
 
 let track = {
   id: '',
@@ -169,6 +170,15 @@ function onMessage(event) {
   const info = data.info;
   if (!info || typeof info !== 'object') return;
 
+  // Unavailable/removed videos must not sit on a dead iframe with keep-alive
+  // nudging forever — skip to the next queued track.
+  if ([2, 5, 100, 101, 150].includes(info.error) && !skippedError) {
+    skippedError = true;
+    toast('Video unavailable — opening the next one.');
+    mediaTarget.next();
+    return;
+  }
+
   if (typeof info.duration === 'number' && info.duration > 0) track.duration = info.duration;
 
   if (typeof info.currentTime === 'number') {
@@ -269,6 +279,7 @@ export function openMini(video) {
   // A new mini session must not inherit a stale pause from the previous one.
   pausedByUser = false;
   pausedAt = 0;
+  skippedError = false;
   wantPlaying = true;
   lastAdvance = Date.now();
   lastNudge = 0;

@@ -2123,6 +2123,8 @@ export function mountRemoteWatch(root, id) {
         lastAdvance = Date.now();
       }
       position = info.currentTime;
+      // Keep the lock-screen seekbar current (independent of play/pause changes).
+      updateWebMediaState(playing, position, duration);
       // Don't wait for playerState: several videos omit it from infoDelivery.
       if (duration) {
         // Refresh the hidden-tab end estimate from real playback progress.
@@ -2732,8 +2734,8 @@ export function mountRemoteWatch(root, id) {
       // but the user's hidden-channel/keyword filters still apply.
       relatedVideos = videos.filter((v) => !store.isFiltered(v));
       paintQueue();
-      relatedEl.innerHTML = videos.length
-        ? videos.map(ytRelItemHtml).join('')
+      relatedEl.innerHTML = relatedVideos.length
+        ? relatedVideos.map(ytRelItemHtml).join('')
         : '<p class="related-empty">No related videos found.</p>';
     } catch {
       if (playerEl?.isConnected) {
@@ -3117,11 +3119,11 @@ function publishedAgeDays(label) {
   if (!s || s.includes('premier')) return null;
   if (/\b(just now|now)\b/.test(s)) return 0;
   const n = Number(s.match(/[\d,.]+/)?.[0]?.replace(/,/g, '')) || 0;
-  if (/\b(second|minute|hour)\b/.test(s)) return 0;
-  if (/\bday\b/.test(s)) return n;
-  if (/\bweek\b/.test(s)) return n * 7;
-  if (/\bmonth\b/.test(s)) return n * 30;
-  if (/\byear\b/.test(s)) return n * 365;
+  if (/\b(seconds?|minutes?|hours?)\b/.test(s)) return 0;
+  if (/\bdays?\b/.test(s)) return n;
+  if (/\bweeks?\b/.test(s)) return n * 7;
+  if (/\bmonths?\b/.test(s)) return n * 30;
+  if (/\byears?\b/.test(s)) return n * 365;
   return null;
 }
 

@@ -38,6 +38,9 @@ export function navigate(path, { replace = false } = {}) {
   // restores it. Do this before pushState replaces the current entry.
   try {
     const outgoing = { ...(history.state || {}), __dinosourScroll: window.scrollY };
+    // A previous entry must not carry the push flag, or genuine Back is
+    // mistaken for a fresh navigation and always scrolls to the top.
+    delete outgoing.__dinosourPush;
     history.replaceState(outgoing, '');
   } catch {}
   history[replace ? 'replaceState' : 'pushState']({ __dinosourPush: true }, '', path);
