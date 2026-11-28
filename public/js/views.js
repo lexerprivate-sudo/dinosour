@@ -2138,6 +2138,7 @@ export function mountRemoteWatch(root, id) {
         // Refresh the hidden-tab end estimate from real playback progress.
         if (wantPlaying && !pausedByUser) {
           expectedEndAt = Date.now() + Math.max(1000, (duration - position) * 1000);
+          if (isHidden()) armEndWatchdog();
         }
         maybeSeek();
         if (position >= duration - 2) store.removeResume(id);
@@ -2149,7 +2150,9 @@ export function mountRemoteWatch(root, id) {
     if (state !== null) lastPlayerState = state;
     if (state === 1) {
       // Playing again — either the user resumed inside the embed or playback
-      // recovered on its own.
+      // recovered on its own. Hide a stale end-card countdown so it cannot
+      // navigate away mid-playback.
+      if (endVisible) hideEndCard();
       pausedByUser = false;
       playing = true;
       wantPlaying = true;
@@ -2580,7 +2583,9 @@ export function mountRemoteWatch(root, id) {
           onSubmit: (name) => {
             const playlist = store.createPlaylist(name);
             if (!playlist) {
-              toast('A playlist with that name already exists');
+              toast(store.playlistsList().length >= 20
+                ? 'You can have up to 20 playlists'
+                : 'A playlist with that name already exists');
               return;
             }
             store.addToPlaylist(playlist.id, current);

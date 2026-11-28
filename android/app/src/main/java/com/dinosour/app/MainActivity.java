@@ -661,12 +661,19 @@ public class MainActivity extends Activity {
         call privileged methods (a YouTube embed is cross-origin). */
     private boolean trustedCaller() {
       String url = web == null ? "" : String.valueOf(web.getUrl());
-      return url.startsWith("http://" + HOST) || url.startsWith("https://" + HOST);
+      try {
+        android.net.Uri uri = android.net.Uri.parse(url);
+        String host = uri.getHost();
+        String scheme = uri.getScheme();
+        return HOST.equalsIgnoreCase(host) && ("http".equals(scheme) || "https".equals(scheme));
+      } catch (Throwable ignored) {
+        return false;
+      }
     }
 
     @JavascriptInterface
     public String appVersion() {
-      return currentVersion();
+      return trustedCaller() ? currentVersion() : "";
     }
 
     @JavascriptInterface

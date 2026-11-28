@@ -3,8 +3,10 @@
 const memory = new Map();
 const pending = new Map();
 const MEMORY_TTL = 2 * 60 * 1000;
-const SEARCH_TIMEOUT = 8000;
-const SUGGEST_TIMEOUT = 4000;
+// The server allows 12s for InnerTube plus Piped fallbacks; the client must
+// not abort before those responses can arrive.
+const SEARCH_TIMEOUT = 20000;
+const SUGGEST_TIMEOUT = 8000;
 
 function cacheGet(key) {
   const hit = memory.get(key);
@@ -13,8 +15,8 @@ function cacheGet(key) {
     memory.delete(key);
     return null;
   }
-  // Refresh recency so hot entries survive eviction, and refresh the TTL.
-  hit.at = Date.now();
+  // Refresh LRU recency only; keep the original insertion time so a hot
+  // entry cannot stay fresh forever and never re-fetch.
   memory.delete(key);
   memory.set(key, hit);
   return hit.value;

@@ -110,9 +110,25 @@ function read() {
       }
     }
     const parsed = JSON.parse(raw || '{}');
-    return { ...structuredClone(defaults), ...parsed };
+    // structuredClone is unavailable in older WebViews; fall back to JSON.
+    const clone = (v) => (typeof structuredClone === 'function'
+      ? structuredClone(v)
+      : JSON.parse(JSON.stringify(v)));
+    const merged = { ...clone(defaults) };
+    // Coerce corrupt fields to their default type so strict-mode mutators
+    // cannot throw on a hand-edited localStorage blob.
+    for (const [key, value] of Object.entries(parsed)) {
+      const expected = defaults[key];
+      if (expected && Array.isArray(expected) && !Array.isArray(value)) continue;
+      if (expected && typeof expected === 'object' && !Array.isArray(expected) &&
+          (value === null || typeof value !== 'object' || Array.isArray(value))) continue;
+      merged[key] = value;
+    }
+    return merged;
   } catch {
-    return structuredClone(defaults);
+    return typeof structuredClone === 'function'
+      ? structuredClone(defaults)
+      : JSON.parse(JSON.stringify(defaults));
   }
 }
 
