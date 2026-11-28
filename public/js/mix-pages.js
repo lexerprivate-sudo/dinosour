@@ -140,10 +140,10 @@ export function mountMix(root, id) {
     try {
       const current = store.mixById(id);
       const tracks = withSeedTrack(
-        await buildMix(current.seed, searchYouTube, {
+        (await buildMix(current.seed, searchYouTube, {
           count: 20,
           topic: current.topic || '',
-        }),
+        })).filter((v) => !store.isFiltered(v)),
         current.seed
       );
       store.saveMix({ id, seed: current.seed, topic: current.topic, tracks });

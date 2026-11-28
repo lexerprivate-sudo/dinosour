@@ -554,7 +554,7 @@ export class Player {
     if (!this.next) return;
     clearInterval(this.countdownTimer);
     this.saveProgress();
-    this.onNavigate?.(`/watch/${this.next.id}`);
+    this.onNavigate?.(`/watch/${this.next.id}?autoplay=1`);
   }
 
   handleKey(e) {

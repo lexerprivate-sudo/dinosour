@@ -70,19 +70,18 @@ const mediaTarget = {
   },
   next() {
     // The watch page's callback is deleted on navigation, so the mini player
-    // needs its own queue-aware next handler.
+    // needs its own queue-aware next handler. Never replay the finished id.
     const list = store.queueList().filter((v) => v && v.id && v.id !== track.id);
     const alt = list[0] || null;
-    const current = { ...track };
-    closeMini();
-    if (alt) {
-      store.removeFromQueue(alt.id);
-      navigate(`/watch/yt/${encodeURIComponent(alt.id)}?autoplay=1`);
-    } else if (window.__dinosourWatchNext) {
-      try { window.__dinosourWatchNext(); } catch {}
-    } else if (current.id) {
-      navigate(`/watch/yt/${encodeURIComponent(current.id)}?autoplay=1`);
+    if (!alt) {
+      // No alternative: close instead of re-navigating to the same (possibly
+      // unavailable) video, which caused an error loop.
+      closeMini();
+      return;
     }
+    store.removeFromQueue(alt.id);
+    closeMini();
+    navigate(`/watch/yt/${encodeURIComponent(alt.id)}?autoplay=1`);
   },
 };
 

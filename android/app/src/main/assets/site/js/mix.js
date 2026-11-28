@@ -456,7 +456,9 @@ export async function buildMix(seed, search, { count = 12, topic = '' } = {}) {
   add(`${languageHint} acoustic indie songs`);
   for (const keyword of cleanKeywords.slice(0, 1)) add(`${languageHint} ${keyword} songs`);
 
-  if (track && languageOf(seed) !== 'english') {
+  // Only non-English seeds need track-cover queries to stay in language;
+  // languageOf() now returns 'unknown' for unmarked seeds, so use the hint.
+  if (track && detectedLanguage !== 'unknown' && detectedLanguage !== 'english') {
     add(`${track} acoustic cover`);
     add(`${track} cover`);
   }

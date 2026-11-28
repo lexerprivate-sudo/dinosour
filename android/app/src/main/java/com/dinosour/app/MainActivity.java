@@ -538,6 +538,13 @@ public class MainActivity extends Activity {
           }
         }
       }
+      // A truncated download (short read) or an HTML error page must not be
+      // marked ready for installation.
+      if (total > 0 && read != total) return false;
+      byte[] magic = new byte[2];
+      try (FileInputStream check = new FileInputStream(file)) {
+        if (check.read(magic) != 2 || magic[0] != 'P' || magic[1] != 'K') return false;
+      }
       return true;
     } catch (Exception error) {
       if (file.exists()) file.delete();
