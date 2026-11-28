@@ -67,8 +67,10 @@ function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = theme === 'dark' ? '#0f0f0f' : '#ffffff';
+  const label = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
   themeBtn.innerHTML = icon(theme === 'dark' ? 'sun' : 'moon');
-  themeBtn.title = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+  themeBtn.title = label;
+  themeBtn.setAttribute('aria-label', label);
 }
 
 themeBtn.addEventListener('click', () => {
@@ -859,13 +861,19 @@ function mountSettings(root) {
     toast('Topic removed');
   });
 
+  const syncThemePickers = () => {
+    root.querySelectorAll('[data-theme-pick]').forEach((b) => {
+      const active = b.dataset.themePick === store.state.theme;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-pressed', String(active));
+    });
+  };
+  syncThemePickers();
   root.querySelectorAll('[data-theme-pick]').forEach((button) => {
-    button.classList.toggle('active', button.dataset.themePick === store.state.theme);
     button.addEventListener('click', () => {
-      const theme = button.dataset.themePick;
-      store.set('theme', theme);
-      applyTheme(theme);
-      root.querySelectorAll('[data-theme-pick]').forEach((b) => b.classList.toggle('active', b === button));
+      store.set('theme', button.dataset.themePick);
+      applyTheme(store.state.theme);
+      syncThemePickers();
     });
   });
 

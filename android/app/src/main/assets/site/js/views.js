@@ -1556,6 +1556,7 @@ export function mountRemoteWatch(root, id) {
   // video are ignored until its initialDelivery arrives.
   let playerEpoch = 0;
   let messageEpoch = 0;
+  let swapGuardUntil = 0;
 
   const endCard = playerEl?.querySelector('[data-yt-end]');
   store.pushWatchTrail(id);
@@ -1870,9 +1871,10 @@ export function mountRemoteWatch(root, id) {
       meta.length = video.length || '';
       endSuppressed = false;
       playerEpoch += 1;
-      // The next message from the new video is current immediately: YouTube's
+      // Ignore the old video's trailing messages for a short window; YouTube's
       // IFrame API does not re-send initialDelivery after loadVideoById.
-      messageEpoch = playerEpoch;
+      swapGuardUntil = Date.now() + 700;
+      setTimeout(() => { messageEpoch = playerEpoch; }, 700);
       reportedPlaying = false;
       syncMedia(true);
       pausedByUser = false;
@@ -2080,7 +2082,7 @@ export function mountRemoteWatch(root, id) {
       applyPrefs();
     }
     // Ignore stale messages from the previous video after an in-place swap.
-    if (messageEpoch !== playerEpoch) return;
+    if (messageEpoch !== playerEpoch && Date.now() < swapGuardUntil) return;
 
     const info = data.info;
     if (!info || typeof info !== 'object') return;

@@ -90,7 +90,9 @@ function sendFile(req, res, file, stat, { cache, rangeOk }) {
   // showing an old app on localhost after the origin was used by something else.
   const appShell = /\.(html?|js|mjs|css|json)$/i.test(file);
 
-  if (!appShell && req.headers['if-none-match'] === etag) {
+  // A 304 cannot carry Content-Range — players sending both headers would
+  // lose seeking. Use If-Range semantics instead of blanket 304 on ranges.
+  if (!appShell && !req.headers.range && req.headers['if-none-match'] === etag) {
     res.writeHead(304, { ETag: etag });
     res.end();
     return;
@@ -256,9 +258,11 @@ async function handler(req, res) {
       res.writeHead(404);
       return res.end('Not found');
     }
+    const ext = path.extname(file).toLowerCase();
     return sendFile(req, res, file, stat, {
-      cache: 'public, max-age=604800',
-      rangeOk: VIDEO_EXT.has(path.extname(file).toLowerCase()),
+      // HLS playlists are regenerated; a week-long cache serves stale segments.
+      cache: ext === '.m3u8' ? 'no-cache' : 'public, max-age=604800',
+      rangeOk: VIDEO_EXT.has(ext),
     });
   }
 

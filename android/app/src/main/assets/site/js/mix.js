@@ -59,7 +59,9 @@ const ARTIST_GENRES = {
 const TAGALOG_RE = /\b(opm|tagalog|pilipino|filipino|pinoy|kundiman)\b/i;
 const LANGUAGE_HINTS = {
   tagalog: TAGALOG_RE,
-  spanish: /\b(español|spanish|latina?|latin pop|reggaeton|corrido|bachata)\b/i,
+  // "Latin" is a genre (Latin jazz/pop), not a language marker — don't force
+  // Spanish queries on those seeds.
+  spanish: /\b(español|spanish|reggaeton|corrido|bachata)\b/i,
   korean: /\b(k-pop|korean)\b/i,
   japanese: /\b(j-pop|japanese)\b/i,
 };
@@ -229,7 +231,7 @@ function songScore(video) {
 }
 
 function isCover(title) {
-  return /\b(cover|tribute)\b/i.test(String(title || ''));
+  return /\b(cover|tribute|karaoke|instrumental|remix|version|live)\b/i.test(String(title || ''));
 }
 
 /** Rank a candidate by how well its texture matches the SEED's own moods. */
@@ -275,12 +277,10 @@ export function isSameArtist(video, seed) {
   const matches = (value) => {
     const n = normName(value);
     if (!n) return false;
-    return names.some(
-      (name) =>
-        n === name ||
-        (name.length > 3 && n.includes(name)) ||
-        (n.length > 3 && name.includes(n))
-    );
+    // Word-boundary equality only: "Queens of the Stone Age" must not match
+    // a "Queen" seed, and "Kingdom Music" must not match "King".
+    const words = n.split(/(?=[A-Z])|\s+/).filter(Boolean);
+    return names.some((name) => n === name || (name.length > 3 && words.includes(name)));
   };
 
   // ALWAYS check the uploader channel. Lyric/topic channels and the artist's
@@ -376,7 +376,7 @@ export function withSeedTrack(tracks, seed) {
   if (!first) return list;
   const at = list.findIndex((v) => v && v.id === first.id);
   if (at >= 0) list.splice(at, 1);
-  return [first, ...list].slice(0, 31);
+  return [first, ...list].slice(0, 30);
 }
 
 /** Remove the artist's own words from a search phrase, keeping the vibe. */
