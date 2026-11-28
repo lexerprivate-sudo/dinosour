@@ -203,7 +203,8 @@ function paintSuggestions(rows) {
     el.classList.toggle('active', active);
     el.setAttribute('aria-selected', String(active));
   });
-  searchInput.setAttribute('aria-activedescendant', activeIndex >= 0 ? `suggestion-${activeIndex}` : '');
+  if (activeIndex >= 0) searchInput.setAttribute('aria-activedescendant', `suggestion-${activeIndex}`);
+  else searchInput.removeAttribute('aria-activedescendant');
 }
 
 function localSuggestionRows(q) {
@@ -272,7 +273,12 @@ function activateSuggestion(index) {
 function moveSuggestion(delta) {
   if (suggestions.hidden || !suggestionRows.length) return;
   activeIndex = (activeIndex + delta + suggestionRows.length) % suggestionRows.length;
-  $$('.suggestion', suggestions).forEach((el, i) => el.classList.toggle('active', i === activeIndex));
+  $$('.suggestion', suggestions).forEach((el, i) => {
+    const active = i === activeIndex;
+    el.classList.toggle('active', active);
+    el.setAttribute('aria-selected', String(active));
+  });
+  searchInput.setAttribute('aria-activedescendant', `suggestion-${activeIndex}`);
   $('.suggestion.active', suggestions)?.scrollIntoView({ block: 'nearest' });
 }
 

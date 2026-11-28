@@ -73,7 +73,8 @@ export function renderMix(id) {
   const seed = mix.seed || {};
   // Always include the seed song itself as the first track, even for mixes
   // saved before this behaviour was added.
-  const tracks = withSeedTrack(mix.tracks || [], seed);
+  // Re-apply filters so channels/keywords hidden after creation stay hidden.
+  const tracks = withSeedTrack((mix.tracks || []).filter((v) => !store.isFiltered(v)), seed);
   return `<div class="page mix-page" data-mix-root data-mix-id="${esc(id)}">
     <div class="page-head">
       <a class="icon-btn" href="/feed/mixes" data-link aria-label="Back to mixes">${icon('arrow-left')}</a>
@@ -107,7 +108,10 @@ export function mountMix(root, id) {
     const current = store.mixById(id);
     if (!current) return;
     const list = root.querySelector('[data-mix-list]');
-    const tracks = withSeedTrack(current.tracks || [], current.seed);
+    const tracks = withSeedTrack(
+      (current.tracks || []).filter((v) => !store.isFiltered(v)),
+      current.seed
+    );
     if (list) {
       list.innerHTML = tracks.length
         ? tracks.map(mixTrackHtml).join('')

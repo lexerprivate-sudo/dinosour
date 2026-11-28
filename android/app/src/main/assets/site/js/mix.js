@@ -296,15 +296,14 @@ export function isSameArtist(video, seed) {
   // No dash: "Taylor Swift being the MAIN CHARACTER…" or "…(Artist Lyrics)".
   // Covers by other artists legitimately mention the seed artist in parentheses.
   const coverCredit = /\b(cover|tribute|remix|karaoke|version)\b/i.test(title);
-  const flat = normName(title);
-  if (
-    !coverCredit &&
-    names.some(
-      (name) =>
-        (name.length > 3 && flat.startsWith(name)) ||
-        (name.length > 3 && flat.includes(name))
-    )
-  ) {
+  // Compare whole normalized words before stripping spaces, so "King" never
+  // matches "Kingdom Music" and "Queen" never matches "Queens of the Stone Age".
+  const words = String(title || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!coverCredit && names.some((name) => name.length > 3 && words.includes(name))) {
     return true;
   }
   return false;

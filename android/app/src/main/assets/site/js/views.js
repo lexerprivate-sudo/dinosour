@@ -1541,6 +1541,7 @@ export function mountRemoteWatch(root, id) {
   let wantPlaying = false;
   let lastAdvance = Date.now();
   let lastNudge = 0;
+  let lastResumeAt = 0;
   let keepAliveTimer = null;
   let lastPlayerState = null;
   // Hidden tabs throttle/throttle the embed so its "ended" (state 0) message
@@ -1827,6 +1828,23 @@ export function mountRemoteWatch(root, id) {
     const bar = endCard?.querySelector('[data-end-progress]');
     if (bar) bar.style.width = '0%';
   };
+
+  // YouTube suppresses the next-video countdown while the viewer is typing or
+  // deliberately scrolling away; mirror that so autoplay doesn't fire mid-action.
+  let lastInteraction = 0;
+  const markInteraction = () => { lastInteraction = Date.now(); };
+  const onIntent = () => {
+    if (!endVisible) return;
+    markInteraction();
+    // Keep the card visible but restart the countdown grace period.
+    if (endTimer) {
+      clearInterval(endTimer);
+      endTimer = null;
+      showEndCard(true);
+    }
+  };
+  window.addEventListener('keydown', markInteraction, { passive: true });
+  window.addEventListener('wheel', onIntent, { passive: true });
 
   const accountSuffix = () => {
     const filter = store.accountFilter();
@@ -2159,6 +2177,7 @@ export function mountRemoteWatch(root, id) {
       playing = true;
       wantPlaying = true;
       lastAdvance = Date.now();
+      lastResumeAt = Date.now();
       if (isHidden() && duration) {
         expectedEndAt = Date.now() + Math.max(1000, (duration - position) * 1000);
         armEndWatchdog();
@@ -2177,10 +2196,10 @@ export function mountRemoteWatch(root, id) {
         // YouTube auto-paused a hidden embed. Keep wanting playback so the
         // nudge can restore audio — unless the user explicitly paused.
         if (wantPlaying && !pausedByUser) lastAdvance = 0;
-      } else {
+      } else if (Date.now() - lastResumeAt > 1200) {
         // Paused in the foreground: the user pressed pause in the player.
-        // Latch it, otherwise switching tabs later looks like a fresh chance
-        // to resume and the video starts playing by itself.
+        // Ignore a stale pause that arrives right after a resume/nudge, or it
+        // would disarm the background keep-alive and kill audio later.
         pausedByUser = true;
         wantPlaying = false;
         if (endWatchdog) {
@@ -2300,6 +2319,8 @@ export function mountRemoteWatch(root, id) {
     clearSleepTimer();
     clearInterval(keepAliveTimer);
     root.removeEventListener('click', onWatchClick);
+    window.removeEventListener('keydown', markInteraction);
+    window.removeEventListener('wheel', onIntent);
     clearMediaTarget(mediaTarget);
     clearWebMediaSession();
     send({ event: 'command', func: 'pauseVideo', args: [] });
