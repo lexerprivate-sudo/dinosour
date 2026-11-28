@@ -34,7 +34,13 @@ export function navigate(path, { replace = false } = {}) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
-  history[replace ? 'replaceState' : 'pushState']({}, '', path);
+  // Stamp the scroll position of the entry we are leaving so a later Back
+  // restores it. Do this before pushState replaces the current entry.
+  try {
+    const outgoing = { ...(history.state || {}), __dinosourScroll: window.scrollY };
+    history.replaceState(outgoing, '');
+  } catch {}
+  history[replace ? 'replaceState' : 'pushState']({ __dinosourPush: true }, '', path);
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
 

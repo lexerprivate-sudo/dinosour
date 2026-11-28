@@ -118,13 +118,15 @@ function sendFile(req, res, file, stat, { cache, rangeOk }) {
       'Content-Length': range.end - range.start + 1,
     });
     if (req.method === 'HEAD') return res.end();
-    createReadStream(file, { start: range.start, end: range.end }).pipe(res);
+    createReadStream(file, { start: range.start, end: range.end })
+      .on('error', () => res.destroy())
+      .pipe(res);
     return;
   }
 
   res.writeHead(200, { ...baseHeaders, 'Content-Length': stat.size });
   if (req.method === 'HEAD') return res.end();
-  createReadStream(file).pipe(res);
+  createReadStream(file).on('error', () => res.destroy()).pipe(res);
 }
 
 const apiCache = new Map();
@@ -163,7 +165,7 @@ async function handleApi(req, res, pathname) {
   try {
     if (pathname === '/api/search') {
       const q = param('q').slice(0, 200);
-      const continuation = param('continuation');
+      const continuation = param('continuation').slice(0, 256);
       if (!q && !continuation) return sendJson(res, 400, { ok: false, error: 'Missing search query.' });
 
       const key = `search:${q}:${continuation}`;
@@ -209,9 +211,10 @@ async function handleApi(req, res, pathname) {
 
     return sendJson(res, 404, { ok: false, error: 'Unknown API route.' });
   } catch (err) {
+    console.error('API error:', err?.message || err);
     return sendJson(res, 502, {
       ok: false,
-      error: err?.message ? String(err.message).slice(0, 160) : 'Upstream request failed.',
+      error: 'The upstream service is unavailable right now.',
     });
   }
 }

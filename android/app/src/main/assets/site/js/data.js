@@ -10,13 +10,14 @@ export async function loadCatalog() {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
   let res;
+  let next;
   try {
     res = await fetch('/data/catalog.json', { cache: 'no-store', signal: controller?.signal });
+    if (!res.ok) throw new Error(`Could not load catalog (${res.status})`);
+    next = await res.json();
   } finally {
     if (timer) clearTimeout(timer);
   }
-  if (!res.ok) throw new Error(`Could not load catalog (${res.status})`);
-  const next = await res.json();
   // Keep the previous catalog if a response is malformed, instead of wiping
   // the indexes and breaking every route.
   if (!next || !Array.isArray(next.videos) || !Array.isArray(next.channels)) {

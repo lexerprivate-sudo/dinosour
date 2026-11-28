@@ -64,12 +64,14 @@ const LANGUAGE_HINTS = {
   japanese: /\b(j-pop|japanese)\b/i,
 };
 
-function languageOf(video) {
-  const text = `${video?.title || ''} ${video?.channel || ''}`;
+function languageOf(video, extra = '') {
+  const text = `${video?.title || ''} ${video?.channel || ''} ${extra || ''}`;
   for (const [name, re] of Object.entries(LANGUAGE_HINTS)) {
     if (re.test(text)) return name;
   }
-  return 'english';
+  // Unmarked text is unknown, not English — an unmarked Spanish/other seed
+  // must not silently force English-only queries.
+  return 'unknown';
 }
 
 export function cleanTitle(title = '') {
@@ -258,11 +260,12 @@ export function artistOf(video) {
  * original artist in parentheses).
  */
 export function isSameArtist(video, seed) {
+  // Let normName strip VEVO/Official/Music/etc suffixes itself — filtering
+  // those names out first left no identity at all for "Queen Official" seeds.
   const names = [artistAndTrack(seed?.title || '').artist, seed?.channel]
     .filter(Boolean)
-    .filter((n) => !/\b(topic|vevo|lyrics?|official|records|music|auto-generated)\b/i.test(n))
     .map(normName)
-    .filter((n) => n.length > 2);
+    .filter((n) => n.length > 2 && n !== 'topic' && n !== 'auto-generated');
   if (!names.length) return false;
 
   const title = String(video?.title || '');
@@ -425,10 +428,10 @@ export async function buildMix(seed, search, { count = 12, topic = '' } = {}) {
     .slice(0, 4);
 
   const queries = [];
-  // When the seed is English, explicitly ask for English songs. YouTube's
-  // regional search otherwise fills generic queries ("indie pop songs") with
-  // whatever language dominates the user's region — e.g. Tagalog/OPM.
-  const languageHint = languageOf(seed) === 'english' ? 'english' : languageOf(seed);
+  // Infer the seed language from its title/channel AND metadata, so an
+  // unmarked Spanish/Tagalog seed does not drift into English songs.
+  const detectedLanguage = languageOf(seed, keywords.join(' '));
+  const languageHint = detectedLanguage === 'unknown' ? '' : detectedLanguage;
   const add = (value) => {
     const q = String(value || '').replace(/\s+/g, ' ').trim().slice(0, 180);
     if (q && !queries.includes(q)) queries.push(q);

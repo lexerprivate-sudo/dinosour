@@ -25,7 +25,7 @@ import { avatarStyle, compact, esc, exact, fmtDuration, initials, parseLength, s
 import { navigate, openMenu, openPrompt, toast } from './ui.js';
 import { searchYouTube, videoInfo } from './yt.js';
 import { buildMix, dedupeTracks, withSeedTrack } from './mix.js';
-import { clearMediaTarget, isAppVisible, reportMedia, setMediaTarget, setupWebMediaSession, updateWebMediaState } from './media.js';
+import { clearMediaTarget, clearWebMediaSession, isAppVisible, reportMedia, setMediaTarget, setupWebMediaSession, updateWebMediaState } from './media.js';
 
 const icon = (name, cls = '') =>
   `<svg class="icon ${cls}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
@@ -2286,6 +2286,7 @@ export function mountRemoteWatch(root, id) {
     clearInterval(keepAliveTimer);
     root.removeEventListener('click', onWatchClick);
     clearMediaTarget(mediaTarget);
+    clearWebMediaSession();
     send({ event: 'command', func: 'pauseVideo', args: [] });
     frame = null;
     playing = false;

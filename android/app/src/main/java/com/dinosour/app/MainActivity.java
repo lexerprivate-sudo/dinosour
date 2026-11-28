@@ -446,6 +446,8 @@ public class MainActivity extends Activity {
       try {
         JSONObject release = getJson(UPDATE_API);
         final String tag = release.optString("tag_name", "").replaceFirst("^[vV]", "");
+        // Any successful GitHub response consumes the throttle window.
+        prefs.edit().putLong(KEY_LAST_UPDATE, System.currentTimeMillis()).apply();
         if (tag.isEmpty() || !isNewer(tag, currentVersion())) {
           if (notify) {
             emitUpdate("uptodate", "dinosour " + currentVersion() + " is up to date.");
@@ -648,6 +650,13 @@ public class MainActivity extends Activity {
 
   /** Small API exposed to the bundled site as window.Dinosour. */
   public class Bridge {
+    /** The bridge is injected into every frame; only the bundled origin may
+        call privileged methods (a YouTube embed is cross-origin). */
+    private boolean trustedCaller() {
+      String url = web == null ? "" : String.valueOf(web.getUrl());
+      return url.startsWith("http://" + HOST) || url.startsWith("https://" + HOST);
+    }
+
     @JavascriptInterface
     public String appVersion() {
       return currentVersion();
@@ -664,11 +673,13 @@ public class MainActivity extends Activity {
 
     @JavascriptInterface
     public void checkNow() {
+      if (!trustedCaller()) return;
       ui.post(() -> checkForUpdate(true, true));
     }
 
     @JavascriptInterface
     public void installNow() {
+      if (!trustedCaller()) return;
       ui.post(() -> {
         if (pendingApk() == null) {
           checkForUpdate(true, true);
@@ -697,6 +708,7 @@ public class MainActivity extends Activity {
     /** Settings → Clear cache. Leaves localStorage (history, likes, playlists) alone. */
     @JavascriptInterface
     public void clearCache() {
+      if (!trustedCaller()) return;
       ui.post(() -> {
         if (web == null) return;
         web.clearCache(true);
@@ -713,6 +725,7 @@ public class MainActivity extends Activity {
     /** Settings → Diagnostics: clear the stored crash report. */
     @JavascriptInterface
     public void clearCrashLog() {
+      if (!trustedCaller()) return;
       CrashLogger.clear(MainActivity.this);
     }
 
@@ -727,6 +740,7 @@ public class MainActivity extends Activity {
     /** Background playback: ask the user to exempt the app from battery optimization. */
     @JavascriptInterface
     public void requestIgnoreBatteryOptimizations() {
+      if (!trustedCaller()) return;
       if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
       ui.post(() -> {
         try {

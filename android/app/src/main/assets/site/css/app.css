@@ -230,7 +230,7 @@ body.mini .sidebar .nav-channel { display: none; }
 }
 body.mini .view { margin-left: var(--mini-w); }
 
-.skip-link { position: absolute; left: -9999px; top: 0; z-index: 1000; padding: 10px 14px; background: var(--accent); color: #fff; border-radius: 0 0 8px 0; }
+.skip-link { position: absolute; left: -9999px; top: 0; z-index: 1000; padding: 10px 14px; background: var(--blue); color: #fff; border-radius: 0 0 8px 0; }
 .skip-link:focus { left: 0; }
 .scrim {
   position: fixed;
@@ -1465,7 +1465,7 @@ input[type="range"].vol::-moz-range-thumb { width: 12px; height: 12px; border: 0
 .up-next-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .up-next-clear, .up-next-more { display: block; margin: 8px 0 0 4px; font-size: 12px; font-weight: 600; color: var(--text-2); }
 .up-next-clear:hover, .up-next-more:hover { color: var(--text); }
-.up-next-more { color: var(--accent, var(--text)); }
+.up-next-more { color: var(--blue); }
 
 .queue-item { display: flex; align-items: flex-start; border-radius: 10px; }
 .queue-item:hover { background: var(--hover); }

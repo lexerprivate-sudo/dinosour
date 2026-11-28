@@ -209,6 +209,8 @@ function onMessage(event) {
       // Ignore a stale "paused" that arrives right after an explicit resume;
       // it used to disarm the background keep-alive and kill audio later.
       if (Date.now() - lastResumeAt > 1200) {
+        // Latch a real user pause so backgrounding cannot auto-resume it.
+        pausedByUser = true;
         wantPlaying = false;
         setMiniPlaying(false);
       }

@@ -1042,6 +1042,7 @@ let scrollRestore = 0;
 window.addEventListener('scroll', () => { scrollRestore = window.scrollY; }, { passive: true });
 
 function renderRoute() {
+  const pushed = !!history.state?.__dinosourPush;
   view.__feedCleanup?.();
   view.__feedCleanup = null;
   closeTopics(true);
@@ -1215,15 +1216,11 @@ function renderRoute() {
   }
 
   document.title = title ? `${title} — ${SITE_NAME}` : SITE_NAME;
-  // Remember the outgoing scroll for this entry, and restore it on Back so
-  // long feeds/lists return to where the user left them.
-  try {
-    if (history.state && typeof history.state === 'object' && !history.state.__dinosourScroll) {
-      history.replaceState({ ...history.state, __dinosourScroll: scrollRestore }, '');
-    }
-  } catch {}
-  const restored = Number(history.state?.__dinosourScroll) || 0;
-  window.scrollTo(0, isPop ? restored : 0);
+  // Restore a previous entry's scroll only on genuine Back/Forward. A push
+  // (including navigate()'s synthetic popstate) must start at the top.
+  const popped = isPop && !pushed;
+  const restored = popped ? Number(history.state?.__dinosourScroll) || 0 : 0;
+  window.scrollTo(0, restored);
   scrollRestore = 0;
   updateActiveNav(seg);
 

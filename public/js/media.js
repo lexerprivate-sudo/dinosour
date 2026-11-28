@@ -76,6 +76,17 @@ export function setupWebMediaSession(handlers, title, channel, artwork = '') {
   } catch {}
 }
 
+/* Unregister OS handlers so keys after navigation don't hit a destroyed page. */
+export function clearWebMediaSession() {
+  webSessionBound = false;
+  if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+  const session = navigator.mediaSession;
+  for (const action of ['play', 'pause', 'stop', 'previoustrack', 'nexttrack']) {
+    try { session.setActionHandler(action, null); } catch {}
+  }
+  try { session.playbackState = 'none'; } catch {}
+}
+
 export function updateWebMediaState(playing, position = 0, duration = 0) {
   if (!webSessionBound || typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
   try { navigator.mediaSession.playbackState = playing ? 'playing' : 'paused'; } catch {}
