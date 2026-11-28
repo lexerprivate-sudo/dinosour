@@ -542,7 +542,7 @@ public class MainActivity extends Activity {
       // marked ready for installation.
       if (total > 0 && read != total) return false;
       byte[] magic = new byte[2];
-      try (FileInputStream check = new FileInputStream(file)) {
+      try (java.io.FileInputStream check = new java.io.FileInputStream(file)) {
         if (check.read(magic) != 2 || magic[0] != 'P' || magic[1] != 'K') return false;
       }
       return true;
