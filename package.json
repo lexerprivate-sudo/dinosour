@@ -1,28 +1,29 @@
 {
-  "name": "dinosour",
-  "version": "2.0.47",
-  "private": true,
-  "description": "Search YouTube and watch without an account.",
-  "type": "module",
-  "scripts": {
-    "start": "node server.js --open",
-    "serve": "node server.js",
-    "preview": "node -e \"process.env.DINOSOUR_PREVIEW='dist'; import('./server.js')\"",
-    "fetch": "node tools/download.mjs",
-    "build": "node tools/finalize.mjs && node tools/patch-catalog.mjs",
-    "pack": "node tools/pack.mjs",
-    "deploy": "node tools/hls.mjs && node tools/pack.mjs --hls && netlify deploy --prod --dir=dist",
-    "hls": "node tools/hls.mjs",
-    "login": "wrangler login",
-    "cloud": "node tools/pages.mjs",
-    "cloud:r2": "node tools/cloudflare.mjs",
-    "mobile": "node tools/android.mjs",
-    "release": "node tools/release.mjs"
-  },
-  "engines": {
-    "node": ">=20"
-  },
-  "devDependencies": {
-    "wrangler": "^4.156.0"
-  }
+    "name":  "dinosour",
+    "version":  "2.0.48",
+    "private":  true,
+    "description":  "Search YouTube and watch without an account.",
+    "type":  "module",
+    "scripts":  {
+                    "start":  "node server.js --open",
+                    "serve":  "node server.js",
+                    "preview":  "node -e \"process.env.DINOSOUR_PREVIEW=\u0027dist\u0027; import(\u0027./server.js\u0027)\"",
+                    "fetch":  "node tools/download.mjs",
+                    "build":  "node tools/finalize.mjs \u0026\u0026 node tools/patch-catalog.mjs",
+                    "pack":  "node tools/pack.mjs",
+                    "deploy":  "node tools/hls.mjs \u0026\u0026 node tools/pack.mjs --hls \u0026\u0026 netlify deploy --prod --dir=dist",
+                    "hls":  "node tools/hls.mjs",
+                    "login":  "wrangler login",
+                    "cloud":  "node tools/pages.mjs",
+                    "cloud:r2":  "node tools/cloudflare.mjs",
+                    "mobile":  "node tools/android.mjs",
+                    "release":  "node tools/release.mjs"
+                },
+    "engines":  {
+                    "node":  "\u003e=20"
+                },
+    "devDependencies":  {
+                            "wrangler":  "^4.156.0"
+                        }
 }
+
