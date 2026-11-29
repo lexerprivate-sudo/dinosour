@@ -32,7 +32,7 @@ function dedupe(key, fn) {
 }
 
 function cacheSet(key, value) {
-  if (memory.size > 60) memory.delete(memory.keys().next().value);
+  if (memory.size >= 60) memory.delete(memory.keys().next().value);
   memory.set(key, { at: Date.now(), value });
 }
 

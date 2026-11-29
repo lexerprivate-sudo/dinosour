@@ -77,6 +77,12 @@ themeBtn.addEventListener('click', () => {
   const next = store.state.theme === 'dark' ? 'light' : 'dark';
   store.set('theme', next);
   applyTheme(next);
+  // Keep the Settings picker in sync when the header toggle is used.
+  root.querySelectorAll('[data-theme-pick]').forEach((b) => {
+    const active = b.dataset.themePick === next;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', String(active));
+  });
 });
 
 /* ------------------------------------------------------------ sidebar */
@@ -188,7 +194,7 @@ function paintSuggestions(rows) {
   suggestions.innerHTML = rows
     .map(
       (r, i) =>
-        `<button type="button" class="suggestion" id="suggestion-${i}" data-index="${i}" role="option" aria-selected="false">
+        `<button type="button" class="suggestion" id="suggestion-${i}" data-index="${i}" role="option" aria-selected="false" tabindex="-1">
           ${icon(r.icon)}<span class="sug-label">${esc(r.label)}</span><span class="sug-chan">${esc(r.meta)}</span>
         </button>`
     )

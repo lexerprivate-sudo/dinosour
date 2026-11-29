@@ -148,7 +148,7 @@ function cacheGet(key) {
 }
 
 function cacheSet(key, value, ttl) {
-  if (apiCache.size > 300) apiCache.delete(apiCache.keys().next().value);
+  if (apiCache.size >= 300) apiCache.delete(apiCache.keys().next().value);
   apiCache.set(key, { value, expires: Date.now() + ttl });
 }
 

@@ -130,7 +130,10 @@ export function mountMix(root, id) {
 
   const play = (shuffle) => {
     const mix = store.mixById(id);
-    const saved = withSeedTrack(mix?.tracks || [], mix?.seed);
+    const saved = withSeedTrack(
+      (mix?.tracks || []).filter((v) => !store.isFiltered(v)),
+      mix?.seed
+    );
     if (!saved.length) return;
     const tracks = shuffle ? shuffleArray(saved) : saved;
     const [first, ...rest] = tracks;

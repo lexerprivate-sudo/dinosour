@@ -42,7 +42,7 @@ export async function loadCatalog() {
 export const catalog = () => data;
 
 export const channelById = (id) =>
-  channelIndex.get(id) || { id, name: 'Unknown channel', color: '#555', videos: 0, totalViews: 0 };
+  channelIndex.get(id) || { id, name: 'Unknown channel', color: '#555', videoCount: 0, totalViews: 0 };
 
 export const videoById = (id) => videoIndex.get(id) || null;
 

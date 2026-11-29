@@ -637,6 +637,15 @@ export function mountWatch(root, video, next) {
         },
       }),
   });
+  // Reached from the end card / Up Next with autoplay=1 — start without a tap.
+  if (new URLSearchParams(location.search).get('autoplay') === '1') {
+    player.safePlay();
+    try {
+      const url = new URL(location.href);
+      url.searchParams.delete('autoplay');
+      history.replaceState(history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch {}
+  }
 
   const likeBtn = root.querySelector('[data-like]');
   const dislikeBtn = root.querySelector('[data-dislike]');
@@ -1647,13 +1656,15 @@ export function mountRemoteWatch(root, id) {
   setMediaTarget(mediaTarget);
   // Mini-player notification Next calls this dedicated callback.
   window.__dinosourWatchNext = () => playNext();
-  if (!APP_MODE && typeof navigator !== 'undefined') {
+  const bindWebSession = () => {
+    if (APP_MODE || typeof navigator === 'undefined') return;
     setupWebMediaSession(
       { play: () => mediaTarget.play(), pause: () => mediaTarget.pause(), stop: () => mediaTarget.stop(),
         prev: () => playPrevious(), next: () => playNext() },
       meta.title, meta.channel, meta.thumb
     );
-  }
+  };
+  bindWebSession();
 
   /* YouTube likes to pause a hidden embed on its own. Retrying playVideo while
      the app is backgrounded keeps audio going, but the retry is disabled in
@@ -1895,6 +1906,7 @@ export function mountRemoteWatch(root, id) {
       setTimeout(() => { messageEpoch = playerEpoch; }, 700);
       reportedPlaying = false;
       syncMedia(true);
+      bindWebSession(); // refresh lock-screen/OS track metadata after the swap
       pausedByUser = false;
       wantPlaying = true;
       playing = true;
@@ -3026,7 +3038,9 @@ export function mountLibrary(root, kind, playlistId = '') {
       onSubmit: (name) => {
         const playlist = store.createPlaylist(name);
         if (!playlist) {
-          toast('A playlist with that name already exists');
+          toast(store.playlistsList().length >= 20
+            ? 'You can have up to 20 playlists'
+            : 'A playlist with that name already exists');
           return;
         }
         toast(`Created “${playlist.name}”`);
