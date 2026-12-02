@@ -328,9 +328,9 @@ export function isSameArtist(video, seed) {
  * Remove duplicate uploads, keep one track per performing artist, drop
  * compilations, and (when a seed is given) keep the seed artist out entirely.
  */
-export function dedupeTracks(videos, seedTitle = '', limit = 12, perArtist = 2, seed = null, coverCap = Infinity) {
+export function dedupeTracks(videos, seedTitle = '', limit = 12, perArtist = 2, seed = null, coverCap = Infinity, seedLanguageOverride = null) {
   const out = [];
-  const seedLanguage = seed ? languageOf(seed) : 'english';
+  const seedLanguage = seedLanguageOverride || (seed ? languageOf(seed) : 'english');
   const artists = new Map();
   const channels = new Map();
   const usedHeads = new Set();
@@ -435,8 +435,17 @@ export async function buildMix(seed, search, { count = 12, topic = '' } = {}) {
   const genres = [...new Set(inferGenres(`${hint} ${seedText}`))].slice(0, 3);
   let moods = [...new Set(moodsFrom(seedText))].slice(0, 4);
   if (!moods.length) {
-    // Neutral texture instead of forcing a sad vibe on an upbeat sparse song.
-    moods = hasWord(seedText, 'quiet') || hasWord(seedText, 'soft') ? ['soft', 'acoustic'] : ['mellow', 'acoustic'];
+    // Derive the texture from the inferred genre/energy instead of always
+    // falling back to an acoustic ballad — an unmooded rock/metal/EDM seed
+    // should produce a rock/energy-driven mix, not "sad acoustic indie".
+    const genreMood = (g = '') => ({
+      rock: 'energetic', metal: 'dark', punk: 'energetic', edm: 'energetic', electronic: 'energetic',
+      techno: 'energetic', house: 'energetic', ambient: 'calm', jazz: 'mellow', classical: 'mellow',
+      folk: 'mellow', blues: 'mellow', soul: 'mellow', 'r&b': 'soulful', disco: 'dance', pop: 'upbeat',
+      'hip hop': 'energetic', rap: 'energetic', country: 'mellow', dance: 'upbeat', gospel: 'soulful',
+      funk: 'dance', indie: 'mellow', alternative: 'energetic', lofi: 'chill', latin: 'romantic',
+    }[String(g).toLowerCase()] || 'mellow');
+    moods = [genreMood(genres[0])];
   }
 
   const vibe = withoutArtist(topic, artist, seed?.channel);
@@ -497,5 +506,9 @@ export async function buildMix(seed, search, { count = 12, topic = '' } = {}) {
     (a, b) =>
       songScore(a) - vibeScore(a, moods) - (songScore(b) - vibeScore(b, moods))
   );
-  return dedupeTracks(pool, title, count, 1, seed, Math.max(2, Math.floor(count / 5)));
+  // Pass the metadata-derived language so dedupe doesn't re-detect from the
+  // title alone and then discard the very on-language results we just sought.
+  return dedupeTracks(
+    pool, title, count, 1, seed, Math.max(2, Math.floor(count / 5)), detectedLanguage
+  );
 }

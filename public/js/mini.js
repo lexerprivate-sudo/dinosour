@@ -23,6 +23,8 @@ let lastResumeAt = 0;
 let keepAliveTimer = null;
 let sleepTimerHandle = null;
 let skippedError = false;
+let expectedEndAt = 0;
+let miniEndWatchdog = null;
 
 let track = {
   id: '',
@@ -48,7 +50,7 @@ function setMiniPlaying(next) {
     reportMedia(next, track.title, track.channel);
   }
   // Refresh OS media keys/lock-screen state even when the flag is unchanged.
-  updateWebMediaState(next, track.position, track.duration);
+  updateWebMediaState(next, track.position, track.duration, Number(store.state.rate) || 1);
 }
 
 /* Lock-screen and notification buttons drive the mini player. */
@@ -73,9 +75,12 @@ const mediaTarget = {
   },
   next() {
     // The watch page's callback is deleted on navigation, so the mini player
-    // needs its own queue-aware next handler. Never replay the finished id.
+    // needs its own queue-aware next handler. Never replay the finished id;
+    // honour shuffle like the watch page does.
     const list = store.queueList().filter((v) => v && v.id && v.id !== track.id);
-    const alt = list[0] || null;
+    const alt = store.isShuffle()
+      ? list[Math.floor(Math.random() * list.length)] || null
+      : list[0] || null;
     if (!alt) {
       // No alternative: close instead of re-navigating to the same (possibly
       // unavailable) video, which caused an error loop.
@@ -97,6 +102,21 @@ function nudgePlayback() {
   if (now - lastNudge < 3000 || now - lastAdvance < 3500) return;
   lastNudge = now;
   send({ event: 'command', func: 'playVideo', args: [] });
+}
+
+/* Wall-clock end watchdog for the hidden mini iframe: if the embed stops
+   reporting state, advance from the last known clock instead of stalling. */
+function armMiniEndWatchdog() {
+  if (miniEndWatchdog) clearInterval(miniEndWatchdog);
+  miniEndWatchdog = null;
+  if (!track.id || !wantPlaying || pausedByUser) return;
+  if (!store.state.autoplay) return;
+  if (!expectedEndAt) return;
+  miniEndWatchdog = setInterval(() => {
+    if (!track.id || !wantPlaying || pausedByUser) return;
+    if (!expectedEndAt || Date.now() < expectedEndAt) return;
+    mediaTarget.next();
+  }, 1000);
 }
 
 function onAppVisibility(event) {
@@ -181,7 +201,16 @@ function onMessage(event) {
     return;
   }
 
-  if (typeof info.duration === 'number' && info.duration > 0) track.duration = info.duration;
+  if (typeof info.duration === 'number' && info.duration > 0) {
+    track.duration = info.duration;
+    // Refresh the wall-clock end estimate from the real duration so the
+    // hidden mini iframe still advances through the queue when the embed
+    // stops reporting state.
+    if (wantPlaying && !pausedByUser) {
+      expectedEndAt = Date.now() + Math.max(1000, (track.duration - (typeof info.currentTime === 'number' ? info.currentTime : track.position)) * 1000);
+      armMiniEndWatchdog();
+    }
+  }
 
   if (typeof info.currentTime === 'number') {
     // Some embeds omit playerState, so advancing time also means "playing".
@@ -195,6 +224,12 @@ function onMessage(event) {
     }
     track.position = info.currentTime;
     paintProgress();
+    if (track.duration && wantPlaying && !pausedByUser) {
+      // Keep the wall-clock end estimate fresh so the hidden-embed watchdog
+      // can advance the queue when the embed stops reporting state.
+      expectedEndAt = Date.now() + Math.max(1000, (track.duration - track.position) * 1000);
+      armMiniEndWatchdog();
+    }
     if (track.duration && track.position >= track.duration - 2) {
       store.removeResume(track.id);
       // Let the queue continue when autoplay is on, instead of just closing.
@@ -260,6 +295,9 @@ export function closeMini({ savePosition = true } = {}) {
   timer = null;
   clearInterval(keepAliveTimer);
   keepAliveTimer = null;
+  clearWebMediaSession();
+  clearInterval(miniEndWatchdog);
+  miniEndWatchdog = null;
   if (sleepTimerHandle) clearTimeout(sleepTimerHandle);
   sleepTimerHandle = null;
   wantPlaying = false;
@@ -287,6 +325,21 @@ export function openMini(video) {
     position: Number(video.position) || 0,
     duration: Number(video.duration) || 0,
   };
+  // The watch page unregisters OS media handlers on destroy; re-bind them so
+  // lock-screen / media keys keep controlling the mini player on web builds.
+  if (!APP_MODE && typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
+    setupWebMediaSession(
+      {
+        play: () => mediaTarget.play(),
+        pause: () => mediaTarget.pause(),
+        stop: () => mediaTarget.stop(),
+        next: () => mediaTarget.next(),
+      },
+      track.title,
+      track.channel,
+      track.thumb
+    );
+  }
   lastSave = 0;
   tries = 0;
   // A new mini session must not inherit a stale pause from the previous one.
