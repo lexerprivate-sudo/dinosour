@@ -2122,6 +2122,9 @@ export function mountRemoteWatch(root, id) {
     if ([2, 5, 100, 101, 150].includes(info.error)) {
       if (!skippedError) {
         skippedError = true;
+        // A swap guard may still be active; an error skip must be allowed
+        // through or the newly-swapped failing video sticks forever.
+        transitioning = false;
         const alt = nextUp();
         if (alt && alt.id !== id) {
           // playNext() is guarded against double transitions; only toast when

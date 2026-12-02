@@ -135,8 +135,10 @@ export function mountMix(root, id) {
       mix?.seed
     );
     if (!saved.length) return;
-    const tracks = shuffle ? shuffleArray(saved) : saved;
-    const [first, ...rest] = tracks;
+    // Keep the seed first even when shuffling — it is already playing, so it
+    // must not be re-added to Up Next.
+    const [first, ...others] = saved;
+    const rest = shuffle ? shuffleArray(others) : others;
     store.clearQueue();
     store.addManyToQueue(rest, 'mix:' + id);
     navigate(`/watch/yt/${encodeURIComponent(first.id)}?autoplay=1`);

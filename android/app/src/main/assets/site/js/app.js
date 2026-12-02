@@ -78,7 +78,8 @@ themeBtn.addEventListener('click', () => {
   store.set('theme', next);
   applyTheme(next);
   // Keep the Settings picker in sync when the header toggle is used.
-  root.querySelectorAll('[data-theme-pick]').forEach((b) => {
+  // `view` is the router's content root; `root` is only a mount parameter.
+  view.querySelectorAll('[data-theme-pick]').forEach((b) => {
     const active = b.dataset.themePick === next;
     b.classList.toggle('active', active);
     b.setAttribute('aria-pressed', String(active));
