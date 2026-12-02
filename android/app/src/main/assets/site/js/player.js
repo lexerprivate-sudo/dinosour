@@ -200,8 +200,14 @@ export class Player {
     this.el.querySelector('[data-act="pip"]').addEventListener('click', async (e) => {
       e.stopPropagation();
       try {
-        if (document.pictureInPictureElement) await document.exitPictureInPicture();
-        else await this.media.requestPictureInPicture();
+        const inPip = !!document.pictureInPictureElement;
+        const onThisMedia = document.pictureInPictureElement === this.media;
+        // Only take over PiP when the pinned element is not already this video;
+        // exiting a foreign element is required before we can enter this one.
+        if (!onThisMedia) {
+          try { await document.exitPictureInPicture(); } catch { /* none active */ }
+          await this.media.requestPictureInPicture();
+        }
       } catch {
         this.onToast('Picture-in-picture is not available here.');
       }
@@ -560,9 +566,15 @@ export class Player {
   handleKey(e) {
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
     if (isTypingTarget(e.target)) return;
-    // Don't hijack Space on a focused button/link/slider — let it activate.
-    if (e.target?.closest?.('button, a, [role="slider"], input, select')) return;
     const key = e.key;
+    // Don't hijack keys that the focused control itself should handle (Space/
+    // Enter activate buttons/links, arrows seek sliders) — but keep the media
+    // keys (j/k/m/f/arrows/volume) working no matter what has focus.
+    const interactive = !!e.target?.closest?.('button, a, [role="slider"], input, select');
+    const slider = !!e.target?.closest?.('[role="slider"]');
+    const interactiveKey =
+      key === ' ' || key === 'Enter' || key.toLowerCase() === 'k' || (slider && (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowDown'));
+    if (interactive && interactiveKey) return;
     if (key === ' ' || key.toLowerCase() === 'k') {
       e.preventDefault();
       this.toggle();

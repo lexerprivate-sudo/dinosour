@@ -25,7 +25,7 @@ import { avatarStyle, compact, esc, exact, fmtDuration, initials, parseLength, s
 import { navigate, openMenu, openPrompt, toast } from './ui.js';
 import { searchYouTube, videoInfo } from './yt.js';
 import { buildMix, dedupeTracks, withSeedTrack } from './mix.js';
-import { clearMediaTarget, clearWebMediaSession, isAppVisible, reportMedia, setMediaTarget, setupWebMediaSession, updateWebMediaState } from './media.js';
+import { clearMediaTarget, clearWebMediaSession, isAppVisible, reportMedia, setMediaTarget, setupWebMediaSession, stopMedia, updateWebMediaState } from './media.js';
 
 const icon = (name, cls = '') =>
   `<svg class="icon ${cls}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
@@ -1646,7 +1646,12 @@ export function mountRemoteWatch(root, id) {
       playing = false;
       syncMedia(false);
       if (nativePlaying()) window.Dinosour.stopPlayer?.();
-      else send({ event: 'command', func: 'pauseVideo', args: [] });
+      else {
+        // Fully stop the OS media session (notification / lock screen) on web,
+        // not just pause the embed — pause alone left the session alive.
+        stopMedia();
+        send({ event: 'command', func: 'pauseVideo', args: [] });
+      }
     },
     next() {
       if (destroyed) return;
@@ -1817,13 +1822,13 @@ export function mountRemoteWatch(root, id) {
       // Only queued videos from this account advance automatically; the
       // related rail is still shown in full for the video the user clicked.
       const pool = store.isShuffle()
-        ? shuffleArray(store.queueList().filter(accountMatches))
-        : store.queueList().filter(accountMatches);
+        ? shuffleArray(store.queueList().filter((v) => v && v.id !== id).filter(accountMatches))
+        : store.queueList().filter((v) => v && v.id !== id).filter(accountMatches);
       return pool[0] || null;
     }
     const suggested = relatedVideos.filter((v) => v && !hiddenSuggested.has(v.id));
     if (store.isShuffle()) {
-      const pool = store.queueList();
+      const pool = store.queueList().filter((v) => v && v.id !== id);
       if (pool.length) return pool[Math.floor(Math.random() * pool.length)];
       if (suggested.length) return suggested[Math.floor(Math.random() * suggested.length)] || null;
       return null;
@@ -1903,7 +1908,10 @@ export function mountRemoteWatch(root, id) {
       // Ignore the old video's trailing messages for a short window; YouTube's
       // IFrame API does not re-send initialDelivery after loadVideoById.
       swapGuardUntil = Date.now() + 700;
-      setTimeout(() => { messageEpoch = playerEpoch; }, 700);
+      // The swap guard is a wall-clock deadline that only accepts the NEW
+      // video's messages (via the epoch in initialDelivery); previously a timer
+      // force-cleared the epoch, admitting stale old-video info.
+      setTimeout(() => { if (swapGuardUntil > Date.now()) swapGuardUntil = 0; }, 700);
       reportedPlaying = false;
       syncMedia(true);
       bindWebSession(); // refresh lock-screen/OS track metadata after the swap
@@ -2533,7 +2541,7 @@ export function mountRemoteWatch(root, id) {
     button.querySelector('.switch')?.classList.toggle('on', on);
     // A running countdown must stop/resume immediately when the toggle changes.
     if (!on) hideEndCard();
-    else if (endVisible || endSuppressed) showEndCard(true);
+    else if (endVisible || endSuppressed || lastPlayerState === 0) showEndCard(true);
     toast(on ? 'Autoplay on' : 'Autoplay off');
   });
 

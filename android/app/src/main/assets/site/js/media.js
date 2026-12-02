@@ -87,7 +87,7 @@ export function clearWebMediaSession() {
   try { session.playbackState = 'none'; } catch {}
 }
 
-export function updateWebMediaState(playing, position = 0, duration = 0) {
+export function updateWebMediaState(playing, position = 0, duration = 0, rate = 1) {
   if (!webSessionBound || typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
   try { navigator.mediaSession.playbackState = playing ? 'playing' : 'paused'; } catch {}
   // Seekbar in the system notification / lock screen.
@@ -95,7 +95,7 @@ export function updateWebMediaState(playing, position = 0, duration = 0) {
     if (duration > 0 && 'setPositionState' in navigator.mediaSession) {
       navigator.mediaSession.setPositionState({
         duration: Math.max(duration, position + 1),
-        playbackRate: 1,
+        playbackRate: Number.isFinite(rate) && rate > 0 ? rate : 1,
         position: Math.min(Math.max(position, 0), duration),
       });
     }
