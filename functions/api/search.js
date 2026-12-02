@@ -4,7 +4,7 @@ import { cachedJson } from '../_lib/http.js';
 export async function onRequestGet({ request }) {
   const url = new URL(request.url);
   const q = (url.searchParams.get('q') || '').trim().slice(0, 200);
-  const continuation = (url.searchParams.get('continuation') || '').trim().slice(0, 256);
+  const continuation = (url.searchParams.get('continuation') || '').trim().slice(0, 2048);
 
   if (!q && !continuation) {
     return cachedJson(request, 0, async () => ({

@@ -167,7 +167,9 @@ async function handleApi(req, res, pathname) {
   try {
     if (pathname === '/api/search') {
       const q = param('q').slice(0, 200);
-      const continuation = param('continuation').slice(0, 256);
+      // Real InnerTube continuation tokens are 500–1100 chars; a 256 cap
+      // made every "Show more" page fail with HTTP 400.
+      const continuation = param('continuation').slice(0, 2048);
       if (!q && !continuation) return sendJson(res, 400, { ok: false, error: 'Missing search query.' });
 
       const key = `search:${q}:${continuation}`;

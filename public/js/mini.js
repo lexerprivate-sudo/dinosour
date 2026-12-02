@@ -2,8 +2,8 @@
 
 import { store } from './store.js';
 import { APP_MODE, esc } from './util.js';
-import { navigate } from './ui.js';
-import { clearMediaTarget, isAppVisible, reportMedia, setMediaTarget, stopMedia } from './media.js';
+import { navigate, toast } from './ui.js';
+import { clearMediaTarget, clearWebMediaSession, isAppVisible, reportMedia, setMediaTarget, setupWebMediaSession, stopMedia, updateWebMediaState } from './media.js';
 
 const icon = (name, cls = '') =>
   `<svg class="icon ${cls}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
@@ -43,9 +43,12 @@ function paintProgress() {
 }
 
 function setMiniPlaying(next) {
-  if (next === reportedPlaying) return;
-  reportedPlaying = next;
-  reportMedia(next, track.title, track.channel);
+  if (next !== reportedPlaying) {
+    reportedPlaying = next;
+    reportMedia(next, track.title, track.channel);
+  }
+  // Refresh OS media keys/lock-screen state even when the flag is unchanged.
+  updateWebMediaState(next, track.position, track.duration);
 }
 
 /* Lock-screen and notification buttons drive the mini player. */

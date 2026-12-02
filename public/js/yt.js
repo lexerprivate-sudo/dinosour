@@ -5,8 +5,8 @@ const pending = new Map();
 const MEMORY_TTL = 2 * 60 * 1000;
 // The server allows 12s for InnerTube plus Piped fallbacks; the client must
 // not abort before those responses can arrive.
-const SEARCH_TIMEOUT = 20000;
-const SUGGEST_TIMEOUT = 8000;
+const SEARCH_TIMEOUT = 40000;
+const SUGGEST_TIMEOUT = 15000;
 
 function cacheGet(key) {
   const hit = memory.get(key);
@@ -110,7 +110,7 @@ export async function videoInfo(id) {
   if (cached) return cached;
   return dedupe(key, async () => {
     const data = await getJson(`/api/video?id=${encodeURIComponent(id)}`, {
-      timeout: 10000,
+      timeout: 15000,
     }).catch(() => null);
     const value = data && data.id === id ? data : null;
     if (value) cacheSet(key, value);

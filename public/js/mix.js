@@ -34,7 +34,10 @@ const MOOD_WORDS = [
 ];
 
 /* Videos that are collections of many songs, not a single track. */
-const COMPILATION_RE = /\b(playlist|mix|compilation|full album|greatest hits|best of|top\s*\d+|top hits|top songs|top music|most popular|billboard|spotify|trending|nonstop|back to back|hour|hours|jukebox|collection|100 songs|50 songs|30 songs|20 songs|best songs|vol\.?\s*\d+)\b/i;
+// Anchor collection phrases to the title's start so real songs like
+// "Foo Fighters - Best of You" or "... (Remix)" aren't discarded; duration
+// (>600s) handles the rest.
+const COMPILATION_RE = /^\s*(playlist|full album|compilation|greatest hits|best of|top\s*\d+|top hits|top songs|top music|most popular|billboard top|100 songs|50 songs|30 songs|20 songs|best songs|vol\.?\s*\d+)\b|\b(jukebox|nonstop|back to back|mixed by|dj set|1 hour|2 hours)\b/i;
 const SONG_MARKER_RE = /\b(lyrics?|audio|official|visualizer|live|acoustic|cover|remix|stripped|unplugged|piano|version|feat|ft)\b/i;
 
 /* Lightweight hints for well-known artists: YouTube keywords frequently list
@@ -274,13 +277,22 @@ export function isSameArtist(video, seed) {
   const channel = String(video?.channel || '');
   const parts = title.split(/\s+[-–—]\s+/);
 
+  // Split into words BEFORE normalizing so multi-word artists remain a
+  // sequence ("taylor swift"), not a single concatenated blob "taylorswift".
+  const wordsOf = (value) =>
+    String(value || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter(Boolean);
+  const nameWords = names.map(wordsOf).filter((w) => w.length);
   const matches = (value) => {
-    const n = normName(value);
-    if (!n) return false;
-    // Word-boundary equality only: "Queens of the Stone Age" must not match
-    // a "Queen" seed, and "Kingdom Music" must not match "King".
-    const words = n.split(/(?=[A-Z])|\s+/).filter(Boolean);
-    return names.some((name) => n === name || (name.length > 3 && words.includes(name)));
+    const words = wordsOf(value);
+    if (!words.length) return false;
+    return nameWords.some(
+      (nw) =>
+        nw.length === words.length && nw.every((w, i) => w === words[i])
+    ) || names.includes(words.join(''));
   };
 
   // ALWAYS check the uploader channel. Lyric/topic channels and the artist's
@@ -303,7 +315,10 @@ export function isSameArtist(video, seed) {
     .replace(/[^a-z0-9\s]/g, ' ')
     .split(/\s+/)
     .filter(Boolean);
-  if (!coverCredit && names.some((name) => name.length > 3 && words.includes(name))) {
+  if (!coverCredit && nameWords.some(
+    (nw) => nw.length > 1 && nw.length <= words.length &&
+      words.some((_, i) => nw.every((w, j) => words[i + j] === w))
+  )) {
     return true;
   }
   return false;
@@ -333,7 +348,12 @@ export function dedupeTracks(videos, seedTitle = '', limit = 12, perArtist = 2, 
     const candidateLanguage = languageOf(v);
     // Only drop a conflicting language when we actually know the seed's
     // language. An unmarked seed must keep explicitly-tagged candidates.
-    if (seedLanguage !== 'unknown' && candidateLanguage !== 'unknown' && candidateLanguage !== seedLanguage) continue;
+    // An unmarked seed is treated as English: drop foreign-tagged candidates
+    // so an English mix doesn't drift into Tagalog/Spanish uploads.
+    const effectiveSeed = seedLanguage === 'unknown' ? 'english' : seedLanguage;
+    if (seedLanguage === 'unknown') {
+      if (candidateLanguage !== 'unknown' && candidateLanguage !== 'english') continue;
+    } else if (candidateLanguage !== 'unknown' && candidateLanguage !== effectiveSeed) continue;
     const heads = songHeads(v.title);
     if (seedTitle && isSameSong(v.title, seedTitle)) continue;
     if (seedHead && heads.has(seedHead)) continue;

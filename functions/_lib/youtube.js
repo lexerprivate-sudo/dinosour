@@ -141,7 +141,13 @@ function parseSearch(data) {
           handle: text(c.subscriberCountText)?.startsWith('@') ? text(c.subscriberCountText) : '',
         });
       }
-    } else if (!continuation && node.continuationCommand?.token) {
+    } else if (
+      !continuation &&
+      (node.continuationItemRenderer || node.appendContinuationItemsAction) &&
+      node.continuationCommand?.token
+    ) {
+      // Only real pagination tokens; the chip-cloud filter token appears
+      // earlier in the response and returns zero videos when replayed.
       continuation = node.continuationCommand.token;
     }
   });
