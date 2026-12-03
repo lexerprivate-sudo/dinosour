@@ -639,7 +639,8 @@ export function mountWatch(root, video, next) {
   });
   // Reached from the end card / Up Next with autoplay=1 — start without a tap.
   if (new URLSearchParams(location.search).get('autoplay') === '1') {
-    player.safePlay();
+    // Respect the user's Autoplay preference before auto-starting.
+    if (store.state.autoplay) player.safePlay();
     try {
       const url = new URL(location.href);
       url.searchParams.delete('autoplay');
@@ -1100,7 +1101,9 @@ export async function mountResults(root, query, sort = 'relevance') {
       if (!nextPage) list.innerHTML = '';
       // Surface the real upstream reason (502 / rate limit / timeout) when
       // available, falling back to a generic message.
-      const reason = typeof err?.message === 'string' ? err.message.trim() : '';
+      const reason = err?.name === 'AbortError'
+        ? 'Request timed out — check your connection and try again.'
+        : typeof err?.message === 'string' ? err.message.trim() : '';
       setStatus(reason || 'Couldn’t load YouTube results.');
       more.hidden = false;
       more.textContent = 'Try again';
@@ -2070,7 +2073,7 @@ export function mountRemoteWatch(root, id) {
       return;
     }
 
-    const fromQueue = store.queueList()[0]?.id === next.id;
+    const fromQueue = !store.isShuffle() && store.queueList()[0]?.id === next.id;
     label.textContent = fromQueue ? 'Next in your queue' : 'Up next';
     title.textContent = next.title;
     sub.textContent = next.channel || 'YouTube';
@@ -2715,7 +2718,7 @@ export function mountRemoteWatch(root, id) {
   });
 
   // Reached from an end screen: start this video without a second tap.
-  if (new URLSearchParams(location.search).get('autoplay') === '1') {
+  if (new URLSearchParams(location.search).get('autoplay') === '1' && store.state.autoplay) {
     startPlayback();
     try {
       // Keep account/other query params; only drop the one-shot autoplay flag.

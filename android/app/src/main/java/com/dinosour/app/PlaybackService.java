@@ -29,6 +29,7 @@ public class PlaybackService extends Service {
   public static final String ACTION_PLAY = "com.dinosour.app.MEDIA_PLAY";
   public static final String ACTION_PAUSE = "com.dinosour.app.MEDIA_PAUSE";
   public static final String ACTION_SKIP_NEXT = "com.dinosour.app.MEDIA_NEXT";
+  public static final String ACTION_RETIRE = "com.dinosour.app.MEDIA_RETIRE";
 
   public static final String EXTRA_PLAYING = "playing";
   public static final String EXTRA_TITLE = "title";
@@ -98,6 +99,14 @@ public class PlaybackService extends Service {
   @Override
   public int onStartCommand(Intent intent, int flags, int startId) {
     String action = intent != null ? intent.getAction() : null;
+
+    if (ACTION_RETIRE.equals(action)) {
+      // The native ExoPlayer session (PlayerService) now owns playback; retire
+      // the legacy media session so media-button focus / lock screen follow it.
+      if (session != null) session.setActive(false);
+      stopSelf();
+      return START_NOT_STICKY;
+    }
 
     if (ACTION_STOP.equals(action)) {
       MainActivity.sendMediaCommand("stop");

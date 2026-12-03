@@ -41,9 +41,22 @@ public class PlayerService extends MediaSessionService {
         }
     }
 
+    /** True when the service already holds this video but it is paused. */
+    public static boolean isPausedVideo(String id) {
+        if (id == null || !id.equals(currentVideoId) || session == null) return false;
+        try {
+            androidx.media3.common.Player p = session.getPlayer();
+            return !p.getPlayWhenReady()
+                && p.getPlaybackState() != androidx.media3.common.Player.STATE_IDLE;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     private static volatile MediaSession session;
     private volatile boolean destroyed = false;
     private volatile boolean loading = false;
+    private volatile int loadGeneration = 0;
 
     @Override
     public void onCreate() {
@@ -112,7 +125,7 @@ public class PlayerService extends MediaSessionService {
             return START_STICKY;
         }
         if (intent == null || session == null) {
-            MainActivity.notifyNativeFailure();
+            MainActivity.notifyNativeFailure(currentVideoId);
             return START_STICKY;
         }
         final String url = intent.getStringExtra(EXTRA_VIDEO_URL);
@@ -121,12 +134,21 @@ public class PlayerService extends MediaSessionService {
         if (url == null) return START_STICKY;
         int mark = url.indexOf("watch?v=");
         currentVideoId = mark >= 0 ? url.substring(mark + 8, Math.min(url.length(), mark + 19)) : null;
+        final int generation = ++loadGeneration;
         loading = true;
+        // The native ExoPlayer session now owns playback; retire the legacy
+        // media session so lock-screen / media-button focus follow it.
+        Intent retire = new Intent(this, PlaybackService.class);
+        retire.setAction(PlaybackService.ACTION_RETIRE);
+        try {
+            startService(retire);
+        } catch (Throwable ignored) {
+        }
         new Thread(() -> {
             MediaSession ref = session;
             try {
                 if (destroyed || ref == null) {
-                    MainActivity.notifyNativeFailure();
+                    MainActivity.notifyNativeFailure(currentVideoId);
                     return;
                 }
                 StreamInfo info = StreamInfo.getInfo(ServiceList.YouTube, url);
@@ -135,7 +157,7 @@ public class PlayerService extends MediaSessionService {
                     streamUrl = info.getVideoStreams().get(0).getUrl();
                 }
                 if (streamUrl == null) {
-                    MainActivity.notifyNativeFailure();
+                    MainActivity.notifyNativeFailure(currentVideoId);
                     return;
                 }
                 MediaItem item = new MediaItem.Builder()
@@ -150,7 +172,9 @@ public class PlayerService extends MediaSessionService {
                 // ExoPlayer requires all calls on its own thread. Stop the old
                 // item first so switching videos cannot leave stale audio.
                 new android.os.Handler(player.getApplicationLooper()).post(() -> {
-                    if (destroyed || session != ref) return;
+                    // Discard results from superseded loads so an older video's
+                    // stop/set/play can never land after a newer video took over.
+                    if (destroyed || session != ref || generation != loadGeneration) return;
                     try {
                         player.stop();
                         player.setMediaItem(ready);
@@ -160,7 +184,7 @@ public class PlayerService extends MediaSessionService {
                     }
                 });
             } catch (Throwable error) {
-                if (!destroyed) MainActivity.notifyNativeFailure();
+                if (!destroyed) MainActivity.notifyNativeFailure(currentVideoId);
                 android.util.Log.w("DinosourPlayer", "stream extraction failed", error);
             } finally {
                 loading = false;

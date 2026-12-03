@@ -479,9 +479,10 @@ export const store = {
       length: video.length || '',
       source,
     };
-    // Native clients (LibreTube PlayingQueue.add) move an existing copy to the
-    // tail instead of silently doing nothing.
-    this.state.queue = [...this.queueList().filter((v) => v.id !== id), entry].slice(-30);
+    const list = this.queueList();
+    // Dedupe: Up Next is a queue, not a history — never re-append a dup.
+    if (list.some((v) => v.id === id)) return false;
+    this.state.queue = [...list, entry].slice(-30);
     this.save();
     return true;
   },

@@ -560,7 +560,8 @@ export class Player {
     if (!this.next) return;
     clearInterval(this.countdownTimer);
     this.saveProgress();
-    this.onNavigate?.(`/watch/${this.next.id}?autoplay=1`);
+    const path = this.next?.id ? `/watch/${this.next.id}${store.state.autoplay ? '?autoplay=1' : ''}` : null;
+    if (path) this.onNavigate?.(path);
   }
 
   handleKey(e) {

@@ -707,12 +707,14 @@ public class MainActivity extends Activity {
     /** Background audio: playback started or stopped in the page. */
     @JavascriptInterface
     public void mediaState(final boolean playing, final String title, final String channel) {
+      if (!trustedCaller()) return;
       ui.post(() -> startMedia(playing, title, channel));
     }
 
     /** Background audio: tear the session down (video closed or page left). */
     @JavascriptInterface
     public void mediaStop() {
+      if (!trustedCaller()) return;
       ui.post(() -> {
         stopMediaService();
         if (!resumed && web != null) web.onPause();
@@ -733,6 +735,7 @@ public class MainActivity extends Activity {
     /** Settings → Diagnostics: last uncaught exception, if any. */
     @JavascriptInterface
     public String crashLog() {
+      if (!trustedCaller()) return "";
       return CrashLogger.readLast(MainActivity.this);
     }
 
@@ -775,6 +778,7 @@ public class MainActivity extends Activity {
     @JavascriptInterface
     public void playVideo(final String id) {
       if (id == null || !id.matches("[\\w-]{11}")) return;
+      if (!trustedCaller()) return;
       ui.post(() -> {
         try {
           currentVideoId = id;
@@ -795,6 +799,7 @@ public class MainActivity extends Activity {
     /** Native player: stop playback and hide the surface. */
     @JavascriptInterface
     public void stopPlayer() {
+      if (!trustedCaller()) return;
       ui.post(() -> {
         try {
           if (playerView != null) playerView.setVisibility(View.GONE);
@@ -808,6 +813,7 @@ public class MainActivity extends Activity {
     /** Native player: lock-screen / notification pause. */
     @JavascriptInterface
     public void pauseVideo() {
+      if (!trustedCaller()) return;
         ui.post(() -> {
             try {
                 Intent intent = new Intent(MainActivity.this, PlayerService.class);
@@ -821,6 +827,7 @@ public class MainActivity extends Activity {
     /** Native player: lock-screen / notification resume. */
     @JavascriptInterface
     public void resumeVideo() {
+      if (!trustedCaller()) return;
         ui.post(() -> {
             try {
                 Intent intent = new Intent(MainActivity.this, PlayerService.class);
@@ -834,6 +841,7 @@ public class MainActivity extends Activity {
     /** Native player: open the standalone player in picture-in-picture mode. */
     @JavascriptInterface
     public void pipVideo() {
+      if (!trustedCaller()) return;
       ui.post(() -> {
         try {
           Intent intent = new Intent(MainActivity.this, PlayerActivity.class);
@@ -943,14 +951,18 @@ public class MainActivity extends Activity {
     });
   }
 
-  /** Native extraction failed — let the page fall back to the YouTube embed. */
-  static void notifyNativeFailure() {
+  /** Native extraction failed — let the page fall back to the YouTube embed.
+      Only clear the tracked video id when it is the one that actually failed, so
+      a late failure for an old video cannot blank a newer one's PiP state. */
+  static void notifyNativeFailure(final String failedVideoId) {
     final MainActivity activity = instance.get();
     if (activity == null) return;
     activity.ui.post(() -> {
       // Extraction failed: the embed takes over, so PiP must not reopen a
       // stale native video id.
-      activity.currentVideoId = null;
+      if (failedVideoId == null || failedVideoId.equals(activity.currentVideoId)) {
+        activity.currentVideoId = null;
+      }
       if (activity.playerView != null) activity.playerView.setVisibility(View.GONE);
       if (activity.web == null) return;
       activity.web.evaluateJavascript(
@@ -980,11 +992,17 @@ public class MainActivity extends Activity {
     conn.setReadTimeout(8000);
     conn.setRequestProperty("User-Agent", "dinosour-app");
     conn.setRequestProperty("Accept", "application/vnd.github+json");
-    try (InputStream in = conn.getInputStream()) {
+    int code = conn.getResponseCode();
+    InputStream in = (code >= 200 && code < 300) ? conn.getInputStream() : conn.getErrorStream();
+    if (in == null) {
+      conn.disconnect();
+      throw new Exception("HTTP " + code);
+    }
+    try (InputStream stream = in) {
       ByteArrayOutputStream out = new ByteArrayOutputStream();
       byte[] buffer = new byte[8192];
       int n;
-      while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+      while ((n = stream.read(buffer)) != -1) out.write(buffer, 0, n);
       return new JSONObject(out.toString("UTF-8"));
     } finally {
       conn.disconnect();

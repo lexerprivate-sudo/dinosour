@@ -152,6 +152,15 @@ public class PlayerActivity extends android.app.Activity {
             lastStartedVideoId = videoId;
             return;
         }
+        if (PlayerService.isPausedVideo(videoId)) {
+            // PiP relaunch of a paused native video: resume through the
+            // service instead of restarting the player from 0:00.
+            lastStartedVideoId = videoId;
+            Intent resumeIntent = new Intent(this, PlayerService.class);
+            resumeIntent.setAction(PlayerService.ACTION_RESUME);
+            startService(resumeIntent);
+            return;
+        }
         lastStartedVideoId = videoId;
         Intent intent = new Intent(this, PlayerService.class);
         intent.putExtra(PlayerService.EXTRA_VIDEO_URL,
@@ -288,6 +297,11 @@ public class PlayerActivity extends android.app.Activity {
         if (Build.VERSION.SDK_INT < 26) return;
         try {
             PictureInPictureParams.Builder params = new PictureInPictureParams.Builder();
+            // Preserve the auto-enter / seamless-resize flags set at creation so a
+            // refresh does not silently drop PiP auto-enter behavior.
+            if (Build.VERSION.SDK_INT >= 31) {
+                params.setAutoEnterEnabled(true).setSeamlessResizeEnabled(true);
+            }
             java.util.List<android.app.RemoteAction> actions = new java.util.ArrayList<>();
             actions.add(new android.app.RemoteAction(
                     Icon.createWithResource(this,
