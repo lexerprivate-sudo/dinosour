@@ -40,6 +40,7 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import androidx.core.content.ContextCompat;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaController;
 import androidx.media3.session.SessionToken;
@@ -785,7 +786,12 @@ public class MainActivity extends Activity {
           connectPlayer();
           Intent intent = new Intent(MainActivity.this, PlayerService.class);
           intent.putExtra(PlayerService.EXTRA_VIDEO_URL, "https://www.youtube.com/watch?v=" + id);
-          startService(intent);
+          // Android 8+ requires foreground starts for media playback services.
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            ContextCompat.startForegroundService(MainActivity.this, intent);
+          } else {
+            startService(intent);
+          }
           PlayerView surface = ensurePlayerView();
           if (surface != null) surface.setVisibility(View.VISIBLE);
         } catch (Throwable error) {
@@ -818,7 +824,7 @@ public class MainActivity extends Activity {
             try {
                 Intent intent = new Intent(MainActivity.this, PlayerService.class);
                 intent.setAction(PlayerService.ACTION_PAUSE);
-                startService(intent);
+                startPlayerServiceIntent(intent);
             } catch (Throwable ignored) {
             }
         });
@@ -832,7 +838,7 @@ public class MainActivity extends Activity {
             try {
                 Intent intent = new Intent(MainActivity.this, PlayerService.class);
                 intent.setAction(PlayerService.ACTION_RESUME);
-                startService(intent);
+                startPlayerServiceIntent(intent);
             } catch (Throwable ignored) {
             }
         });
@@ -852,6 +858,15 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) {
         }
       });
+    }
+  }
+
+  /** Android 8+ requires foreground starts for media playback services. */
+  private void startPlayerServiceIntent(Intent intent) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      ContextCompat.startForegroundService(this, intent);
+    } else {
+      startService(intent);
     }
   }
 

@@ -1,6 +1,8 @@
 package com.dinosour.app;
 
 import android.app.PendingIntent;
+import android.app.Notification;
+import android.app.ServiceInfo;
 import android.content.Intent;
 import android.os.Build;
 import androidx.media3.common.AudioAttributes;
@@ -27,6 +29,8 @@ public class PlayerService extends MediaSessionService {
     public static final String EXTRA_CHANNEL = "channel";
     public static final String ACTION_PAUSE = "com.dinosour.app.PLAYER_PAUSE";
     public static final String ACTION_RESUME = "com.dinosour.app.PLAYER_RESUME";
+
+    public static final int NOTIFICATION_ID = 4102;
 
     private static volatile String currentVideoId = null;
 
@@ -70,7 +74,8 @@ public class PlayerService extends MediaSessionService {
             ExoPlayer player = new ExoPlayer.Builder(this)
                     .setAudioAttributes(AudioAttributes.DEFAULT, true)
                     .setHandleAudioBecomingNoisy(true)
-                    .setWakeMode(C.WAKE_MODE_NETWORK)
+                    // Continuous playback needs a CPU wake lock while audio plays.
+                    .setWakeMode(C.WAKE_MODE_AUDIO)
                     .setUsePlatformDiagnostics(false)
                     .build();
             if (player.getTrackSelector() instanceof androidx.media3.exoplayer.trackselection.DefaultTrackSelector) {
@@ -89,6 +94,26 @@ public class PlayerService extends MediaSessionService {
             // An incomplete media stack must never crash the whole app process.
             session = null;
             stopSelf();
+        }
+
+        // Android 8+ requires an explicit foreground start for background media.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder notification = new Notification.Builder(this, "dinosour-playback")
+                    .setContentTitle("dinosour")
+                    .setContentText("YouTube")
+                    .setSmallIcon(R.drawable.ic_stat_play)
+                    .setOngoing(true);
+            startForeground(
+                    NOTIFICATION_ID,
+                    notification.build(),
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+        } else {
+            Notification.Builder notification = new Notification.Builder(this)
+                    .setContentTitle("dinosour")
+                    .setContentText("YouTube")
+                    .setSmallIcon(R.drawable.ic_stat_play)
+                    .setOngoing(true);
+            startForeground(NOTIFICATION_ID, notification.build());
         }
     }
 
@@ -141,7 +166,7 @@ public class PlayerService extends MediaSessionService {
         Intent retire = new Intent(this, PlaybackService.class);
         retire.setAction(PlaybackService.ACTION_RETIRE);
         try {
-            startService(retire);
+            ContextCompat.startForegroundService(this, retire);
         } catch (Throwable ignored) {
         }
         new Thread(() -> {

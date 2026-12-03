@@ -191,13 +191,13 @@ public class PlaybackService extends Service {
 
     Intent toggle = new Intent(this, PlaybackService.class)
         .setAction(playing ? ACTION_PAUSE : ACTION_PLAY);
-    PendingIntent toggleIntent = PendingIntent.getService(this, 1, toggle, pendingFlags());
+    PendingIntent toggleIntent = PendingIntent.getForegroundService(this, 1, toggle, pendingFlags());
 
     Intent stop = new Intent(this, PlaybackService.class).setAction(ACTION_STOP);
-    PendingIntent stopIntent = PendingIntent.getService(this, 2, stop, pendingFlags());
+    PendingIntent stopIntent = PendingIntent.getForegroundService(this, 2, stop, pendingFlags());
 
     Intent skip = new Intent(this, PlaybackService.class).setAction(ACTION_SKIP_NEXT);
-    PendingIntent skipIntent = PendingIntent.getService(this, 3, skip, pendingFlags());
+    PendingIntent skipIntent = PendingIntent.getForegroundService(this, 3, skip, pendingFlags());
 
     Notification.Builder builder = new Notification.Builder(this, CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_stat_play)

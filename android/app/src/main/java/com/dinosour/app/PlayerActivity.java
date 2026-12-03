@@ -19,6 +19,7 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 
 
+import androidx.core.content.ContextCompat;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaController;
 import androidx.media3.session.SessionToken;
@@ -158,7 +159,7 @@ public class PlayerActivity extends android.app.Activity {
             lastStartedVideoId = videoId;
             Intent resumeIntent = new Intent(this, PlayerService.class);
             resumeIntent.setAction(PlayerService.ACTION_RESUME);
-            startService(resumeIntent);
+            ContextCompat.startForegroundService(this, resumeIntent);
             return;
         }
         lastStartedVideoId = videoId;
@@ -166,7 +167,7 @@ public class PlayerActivity extends android.app.Activity {
         intent.putExtra(PlayerService.EXTRA_VIDEO_URL,
                 "https://www.youtube.com/watch?v=" + videoId);
         try {
-            startService(intent);
+            ContextCompat.startForegroundService(this, intent);
         } catch (Throwable ignored) {
         }
     }
@@ -329,7 +330,7 @@ public class PlayerActivity extends android.app.Activity {
                 else if (ACTION_NEXT.equals(action)) {
                     Intent service = new Intent(PlayerActivity.this, PlayerService.class);
                     service.setAction(ACTION_NEXT);
-                    startService(service);
+                    ContextCompat.startForegroundService(PlayerActivity.this, service);
                 }
             } catch (Throwable ignored) {
             }

@@ -115,6 +115,18 @@ function armMiniEndWatchdog() {
   miniEndWatchdog = setInterval(() => {
     if (!track.id || !wantPlaying || pausedByUser) return;
     if (!expectedEndAt || Date.now() < expectedEndAt) return;
+    if (store.repeatMode() === 'one') {
+      // Mirror the watch page: repeat one replays this video from the start.
+      const dur = track.duration || 0;
+      if (dur) {
+        expectedEndAt = Date.now() + dur * 1000;
+        send({ event: 'command', func: 'seekTo', args: [0, false] });
+        send({ event: 'command', func: 'playVideo', args: [] });
+      } else {
+        expectedEndAt = Date.now() + 1000;
+      }
+      return;
+    }
     mediaTarget.next();
   }, 1000);
 }
