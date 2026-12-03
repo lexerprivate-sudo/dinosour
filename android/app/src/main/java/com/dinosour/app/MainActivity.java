@@ -848,12 +848,13 @@ public class MainActivity extends Activity {
     @JavascriptInterface
     public void pipVideo() {
       if (!trustedCaller()) return;
+      // A transient extraction failure clears currentVideoId; opening PiP then
+      // would show an empty player that immediately no-ops.
+      if (currentVideoId == null || currentVideoId.isEmpty()) return;
       ui.post(() -> {
         try {
           Intent intent = new Intent(MainActivity.this, PlayerActivity.class);
-          if (currentVideoId != null && !currentVideoId.isEmpty()) {
-            intent.putExtra(PlayerActivity.EXTRA_VIDEO_ID, currentVideoId);
-          }
+          intent.putExtra(PlayerActivity.EXTRA_VIDEO_ID, currentVideoId);
           startActivity(intent);
         } catch (Throwable ignored) {
         }

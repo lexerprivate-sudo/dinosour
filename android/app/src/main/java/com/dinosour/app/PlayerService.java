@@ -99,6 +99,18 @@ public class PlayerService extends MediaSessionService {
 
         // Android 8+ requires an explicit foreground start for background media.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // The channel must exist before startForeground; PlaybackService
+            // creates it too, but its start is not ordered relative to ours.
+            android.app.NotificationManager nm = getSystemService(android.app.NotificationManager.class);
+            if (nm != null && nm.getNotificationChannel("dinosour-playback") == null) {
+                android.app.NotificationChannel ch = new android.app.NotificationChannel(
+                        "dinosour-playback", "Playback",
+                        android.app.NotificationManager.IMPORTANCE_LOW);
+                ch.setDescription("Background audio controls");
+                ch.setShowBadge(false);
+                ch.setSound(null, null);
+                nm.createNotificationChannel(ch);
+            }
             Notification.Builder notification = new Notification.Builder(this, "dinosour-playback")
                     .setContentTitle("dinosour")
                     .setContentText("YouTube")
@@ -159,7 +171,8 @@ public class PlayerService extends MediaSessionService {
         final String channel = intent.getStringExtra(EXTRA_CHANNEL);
         if (url == null) return START_STICKY;
         int mark = url.indexOf("watch?v=");
-        currentVideoId = mark >= 0 ? url.substring(mark + 8, Math.min(url.length(), mark + 19)) : null;
+        final String requestedId = mark >= 0 ? url.substring(mark + 8, Math.min(url.length(), mark + 19)) : null;
+        currentVideoId = requestedId;
         final int generation = ++loadGeneration;
         loading = true;
         // The native ExoPlayer session now owns playback; retire the legacy
@@ -174,7 +187,7 @@ public class PlayerService extends MediaSessionService {
             MediaSession ref = session;
             try {
                 if (destroyed || ref == null) {
-                    MainActivity.notifyNativeFailure(currentVideoId);
+                    MainActivity.notifyNativeFailure(requestedId);
                     return;
                 }
                 StreamInfo info = StreamInfo.getInfo(ServiceList.YouTube, url);
@@ -183,7 +196,7 @@ public class PlayerService extends MediaSessionService {
                     streamUrl = info.getVideoStreams().get(0).getUrl();
                 }
                 if (streamUrl == null) {
-                    MainActivity.notifyNativeFailure(currentVideoId);
+                    MainActivity.notifyNativeFailure(requestedId);
                     return;
                 }
                 MediaItem item = new MediaItem.Builder()
@@ -210,7 +223,7 @@ public class PlayerService extends MediaSessionService {
                     }
                 });
             } catch (Throwable error) {
-                if (!destroyed) MainActivity.notifyNativeFailure(currentVideoId);
+                if (!destroyed) MainActivity.notifyNativeFailure(requestedId);
                 android.util.Log.w("DinosourPlayer", "stream extraction failed", error);
             } finally {
                 loading = false;

@@ -56,7 +56,10 @@ async function getJson(url, { timeout = SEARCH_TIMEOUT, signal } = {}) {
       /* handled below */
     }
     if (!res.ok || !data) {
-      throw new Error(data?.error || `Request failed (${res.status})`);
+      const error = new Error(data?.error || `Request failed (${res.status})`);
+      error.status = res.status;
+      error.retryAfter = res.headers?.get?.('retry-after') || '';
+      throw error;
     }
     return data;
   } finally {

@@ -24,7 +24,7 @@ import {
 import { avatarStyle, compact, esc, exact, fmtDuration, initials, parseLength, shade, shuffleArray, timeAgo, APP_MODE } from './util.js';
 import { navigate, openMenu, openPrompt, toast } from './ui.js';
 import { searchYouTube, videoInfo } from './yt.js';
-import { buildMix, dedupeTracks, withSeedTrack } from './mix.js';
+import { buildMix, dedupeTracks, languageOf, withSeedTrack } from './mix.js';
 import { clearMediaTarget, clearWebMediaSession, isAppVisible, reportMedia, setMediaTarget, setupWebMediaSession, stopMedia, updateWebMediaState } from './media.js';
 
 const icon = (name, cls = '') =>
@@ -2014,7 +2014,9 @@ export function mountRemoteWatch(root, id) {
     const play = endCard.querySelector('[data-end-act="play"]');
     const replayBtn = endCard.querySelector('[data-end-act="replay"]');
     const prevBtn = endCard.querySelector('[data-end-act="prev"]');
-    const next = nextUp();
+    // Reuse the cached pick on forced rebuilds; re-running nextUp() with
+    // shuffle on changed the advertised "Up next" on every keystroke/scroll.
+    const next = force && endNext ? endNext : nextUp();
     endNext = next;
     // Repeat-one and "nothing left" branches do not repaint this row; clear it
     // here so thumbnails from a previous end card never linger.
@@ -2478,7 +2480,11 @@ export function mountRemoteWatch(root, id) {
         const fallback = await searchYouTube(String(meta.title || '').split('|')[0].trim());
         return fallback.videos || [];
       });
-      tracks = dedupeTracks(tracks.filter((v) => !store.isFiltered(v)), seed.title, 20, 1, seed, 4);
+      // Pass the metadata-derived language just like buildMix does, or an
+      // on-language track can be dropped by this second dedupe pass.
+      tracks = dedupeTracks(
+        tracks.filter((v) => !store.isFiltered(v)), seed.title, 20, 1, seed, 4, languageOf(seed, topic)
+      );
       // The seed song belongs in its own mix, as the first track.
       tracks = withSeedTrack(tracks, seed);
       if (!tracks.length) {
@@ -2724,8 +2730,10 @@ export function mountRemoteWatch(root, id) {
   });
 
   // Reached from an end screen: start this video without a second tap.
-  if (new URLSearchParams(location.search).get('autoplay') === '1' && store.state.autoplay) {
-    startPlayback();
+  if (new URLSearchParams(location.search).get('autoplay') === '1') {
+    if (store.state.autoplay) startPlayback();
+    // Always strip the one-shot flag, even when autoplay is off, so a later
+    // reload after enabling autoplay cannot unexpectedly start the video.
     try {
       // Keep account/other query params; only drop the one-shot autoplay flag.
       const url = new URL(location.href);
@@ -2812,7 +2820,7 @@ export function mountRemoteWatch(root, id) {
     }
   })();
 
-  return { destroy, handOff };
+  return { destroy, handOff, usedNative: () => APP_MODE && !!window.Dinosour?.playVideo && !frame };
 }
 
 function resultItemHtml(v) {

@@ -76,7 +76,16 @@ const mediaTarget = {
   next() {
     // The watch page's callback is deleted on navigation, so the mini player
     // needs its own queue-aware next handler. Never replay the finished id;
-    // honour shuffle like the watch page does.
+    // honour shuffle and repeat-all like the watch page does.
+    if (store.repeatMode() === 'all' && track.id) {
+      // Rotate the finished track to the tail so the queue cycles.
+      store.addToQueue({
+        id: track.id,
+        title: track.title,
+        channel: track.channel,
+        thumb: track.thumb,
+      });
+    }
     const list = store.queueList().filter((v) => v && v.id && v.id !== track.id);
     const alt = store.isShuffle()
       ? list[Math.floor(Math.random() * list.length)] || null

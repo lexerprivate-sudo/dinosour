@@ -21,6 +21,7 @@ export class Player {
     this.saveTick = 0;
     this.endedShown = false;
     this.abort = new AbortController();
+    this.hlsRetries = 0;
     this.build();
     this.wire();
     this.restore();
@@ -260,7 +261,17 @@ export class Player {
       onFatal: () => {
         if (this.destroyed) return;
         this.el.classList.remove('buffering');
+        // Drop the dead HLS instance so Play/attachSource can recover, with a
+        // single bounded automatic retry instead of an endless retry loop.
+        if (this.hls) {
+          try { detachStream(this.hls); } catch {}
+          this.hls = null;
+        }
         this.onToast('This video could not be loaded.');
+        if (this.hlsRetries < 1) {
+          this.hlsRetries += 1;
+          setTimeout(() => { if (!this.destroyed) this.attachSource(); }, 1500);
+        }
       },
     });
     if (this.destroyed || token !== this.streamToken) {

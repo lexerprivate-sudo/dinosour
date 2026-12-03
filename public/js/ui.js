@@ -49,16 +49,26 @@ export function navigate(path, { replace = false } = {}) {
 
 let openMenuEl = null;
 let openMenuCleanup = null;
+let menuAnchor = null;
 
 export function closeMenu() {
   openMenuCleanup?.();
   openMenuEl?.remove();
   openMenuEl = null;
   openMenuCleanup = null;
+  const anchor = menuAnchor;
+  menuAnchor = null;
+  // Activating a menu item removes the menu; drop focus back to its anchor
+  // instead of leaving keyboard users on <body>.
+  if (anchor?.isConnected && typeof anchor.focus === 'function' &&
+      (!document.activeElement || document.activeElement === document.body)) {
+    anchor.focus();
+  }
 }
 
 export function openMenu(anchor, items) {
   closeMenu();
+  menuAnchor = anchor;
   const menu = document.createElement('div');
   menu.className = 'menu';
   menu.setAttribute('role', 'menu');
@@ -130,6 +140,7 @@ export function openMenu(anchor, items) {
    other small inputs use this instead. */
 let dialogEl = null;
 let dialogCleanup = null;
+let dialogReturnFocus = null;
 
 export function closePrompt() {
   if (!dialogEl) return;
@@ -137,6 +148,9 @@ export function closePrompt() {
   dialogEl = null;
   dialogCleanup?.();
   dialogCleanup = null;
+  const back = dialogReturnFocus;
+  dialogReturnFocus = null;
+  if (back?.isConnected && typeof back.focus === 'function') back.focus();
 }
 
 export function openPrompt({
@@ -149,6 +163,7 @@ export function openPrompt({
   onSubmit,
 } = {}) {
   closePrompt();
+  dialogReturnFocus = document.activeElement;
   const el = document.createElement('div');
   el.className = 'dialog-scrim';
   el.innerHTML = `<form class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
@@ -174,6 +189,20 @@ export function openPrompt({
   const close = () => closePrompt();
 
   const onKey = (event) => {
+    if (event.key === 'Tab') {
+      const focusables = [...form.querySelectorAll('input, button:not([disabled]), a[href]')]
+        .filter((n) => !n.hidden && n.offsetParent !== null);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
     if (event.key === 'Escape') {
       event.preventDefault();
       close();

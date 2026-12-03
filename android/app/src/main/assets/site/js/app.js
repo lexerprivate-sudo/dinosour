@@ -154,12 +154,15 @@ function setMini(mini) {
   const useMini = mini && window.innerWidth > 1024;
   document.body.classList.toggle('mini', useMini);
   menuBtn.setAttribute('aria-label', useMini ? 'Expand sidebar' : 'Collapse sidebar');
+  menuBtn.setAttribute('aria-expanded', String(!useMini));
+  menuBtn.setAttribute('aria-controls', 'sidebar');
 }
 
 menuBtn.addEventListener('click', () => {
   if (window.innerWidth <= 1024) {
     const open = document.body.classList.toggle('drawer');
     scrim.hidden = !open;
+    menuBtn.setAttribute('aria-expanded', String(open));
   } else {
     const mini = !document.body.classList.contains('mini');
     store.set('mini', mini);
@@ -170,6 +173,7 @@ menuBtn.addEventListener('click', () => {
 function closeDrawer() {
   document.body.classList.remove('drawer');
   scrim.hidden = true;
+  menuBtn.setAttribute('aria-expanded', 'false');
 }
 scrim.addEventListener('click', closeDrawer);
 
@@ -1076,6 +1080,8 @@ function renderRoute() {
   const takingOver = location.pathname.split('/').filter(Boolean)[0] === 'watch';
   const watch = currentWatch;
   const handoff = watch?.handOff?.() || null;
+  const usedNative = !!watch?.usedNative?.();
+  const willAutoplay = new URLSearchParams(location.search).get('autoplay') === '1' && store.state.autoplay;
   if (takingOver) closeMini();
 
   watch?.destroy();
@@ -1083,6 +1089,12 @@ function renderRoute() {
   // A paused video that is not handing over to a mini or another watch page
   // has nothing left to control, so end the session.
   if (watch && !handoff && !takingOver) stopMedia();
+  // Native playback lives in PlayerService and survives a watch→watch route;
+  // stop it when the incoming page will not auto-start, so audio never keeps
+  // playing behind a paused UI.
+  if (watch && takingOver && usedNative && !willAutoplay && window.Dinosour?.stopPlayer) {
+    window.Dinosour.stopPlayer();
+  }
   document.body.classList.remove('theater');
   closeDrawer();
   hideSuggestions();
@@ -1296,6 +1308,9 @@ async function boot() {
     await loadCatalog();
   } catch (err) {
     console.warn('Local catalog unavailable; continuing with YouTube features.', err);
+    // Keep YouTube search/playback usable offline, but give the user an
+    // explicit retry instead of silently showing empty local views.
+    toast('Local catalog unavailable', { action: 'Try again', onAction: () => location.reload() });
   }
   buildSidebar();
   pruneAppNav();

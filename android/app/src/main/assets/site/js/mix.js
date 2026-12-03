@@ -69,7 +69,7 @@ const LANGUAGE_HINTS = {
   japanese: /\b(j-pop|japanese)\b/i,
 };
 
-function languageOf(video, extra = '') {
+export function languageOf(video, extra = '') {
   const text = `${video?.title || ''} ${video?.channel || ''} ${extra || ''}`;
   for (const [name, re] of Object.entries(LANGUAGE_HINTS)) {
     if (re.test(text)) return name;
@@ -316,7 +316,10 @@ export function isSameArtist(video, seed) {
     .split(/\s+/)
     .filter(Boolean);
   if (!coverCredit && nameWords.some(
-    (nw) => nw.length > 1 && nw.length <= words.length &&
+    (nw) => nw.length >= 1 && nw.length <= words.length &&
+      // Single-word artists (Queen, Drake, Eminem) must be excluded too, but
+      // require a substantive token so common short words don't false-match.
+      (nw.length > 1 || nw[0].length >= 3) &&
       words.some((_, i) => nw.every((w, j) => words[i + j] === w))
   )) {
     return true;
