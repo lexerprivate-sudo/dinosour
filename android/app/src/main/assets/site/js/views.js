@@ -712,6 +712,10 @@ export function mountWatch(root, video, next) {
     store.set('autoplay', on);
     e.currentTarget.setAttribute('aria-pressed', String(on));
     e.currentTarget.querySelector('.switch').classList.toggle('on', on);
+    // Autoplay off must stop any running end-card countdown immediately.
+    if (!on) {
+      try { player.hideEndCard(); } catch {}
+    }
     toast(on ? 'Autoplay on' : 'Autoplay off');
   });
 
@@ -2417,6 +2421,8 @@ export function mountRemoteWatch(root, id) {
       // The native media session needs this to publish the title and expose
       // lock-screen controls for the primary (ExoPlayer) playback path.
       syncMedia(true);
+      frame = null; // detach the embed before handing off to ExoPlayer so
+                    // lock-screen/notification commands stop postMessage-ing to it
       try {
         window.Dinosour.playVideo(id);
       } catch {

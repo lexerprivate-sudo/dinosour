@@ -2,9 +2,10 @@ package com.dinosour.app;
 
 import android.app.PendingIntent;
 import android.app.Notification;
-import android.app.ServiceInfo;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
 import android.os.Build;
+import androidx.core.content.ContextCompat;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
@@ -75,7 +76,7 @@ public class PlayerService extends MediaSessionService {
                     .setAudioAttributes(AudioAttributes.DEFAULT, true)
                     .setHandleAudioBecomingNoisy(true)
                     // Continuous playback needs a CPU wake lock while audio plays.
-                    .setWakeMode(C.WAKE_MODE_AUDIO)
+                    .setWakeMode(2)
                     .setUsePlatformDiagnostics(false)
                     .build();
             if (player.getTrackSelector() instanceof androidx.media3.exoplayer.trackselection.DefaultTrackSelector) {
