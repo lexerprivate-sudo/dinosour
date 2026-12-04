@@ -24,7 +24,21 @@ export async function cachedJson(request, maxAge, build) {
     }
   }
 
-  const { body, status = 200, maxAge: builtMaxAge } = await build();
+  let built;
+  try {
+    built = await build();
+  } catch (err) {
+    // An upstream 429/timeout must still produce JSON on Pages, not a raw 500.
+    const status = Number.isInteger(err?.status) && err.status >= 400 && err.status < 600
+      ? err.status
+      : 502;
+    return json({
+      ok: false,
+      error: err?.message || 'The upstream service is unavailable right now.',
+      status,
+    }, { status });
+  }
+  const { body, status = 200, maxAge: builtMaxAge } = built;
   const age = builtMaxAge === undefined ? maxAge : builtMaxAge;
   const response = json(body, { status, maxAge: status === 200 ? age : 0 });
 

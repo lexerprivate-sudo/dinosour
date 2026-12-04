@@ -50,7 +50,7 @@ function setMiniPlaying(next) {
     reportMedia(next, track.title, track.channel);
   }
   // Refresh OS media keys/lock-screen state even when the flag is unchanged.
-  updateWebMediaState(next, track.position, track.duration, Number(store.state.rate) || 1);
+  updateWebMediaState(next, track.position, track.duration, Number(store.state.ytRate) || 1);
 }
 
 /* Lock-screen and notification buttons drive the mini player. */

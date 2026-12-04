@@ -284,7 +284,8 @@ export class Player {
   onMetadata() {
     const d = this.media.duration;
     this.dur.textContent = fmtDuration(d);
-    this.progress.setAttribute('aria-valuemax', String(Math.round(d)));
+    // aria-valuenow is a 0-100 percentage, so keep the markup's valuemax=100
+    // instead of replacing it with the duration in seconds.
     this.paintBuffer();
 
     const saved = store.getProgress(this.video.id);

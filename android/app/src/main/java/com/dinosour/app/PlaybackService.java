@@ -100,6 +100,13 @@ public class PlaybackService extends Service {
   public int onStartCommand(Intent intent, int flags, int startId) {
     String action = intent != null ? intent.getAction() : null;
 
+    if (intent == null) {
+      // A sticky restart with no media must not show a fake "playing"
+      // notification or hold the wake lock forever.
+      stopSelf();
+      return START_NOT_STICKY;
+    }
+
     if (ACTION_RETIRE.equals(action)) {
       // The native ExoPlayer session (PlayerService) now owns playback; retire
       // the legacy media session so media-button focus / lock screen follow it.
@@ -133,14 +140,12 @@ public class PlaybackService extends Service {
       return START_STICKY;
     }
 
-    if (ACTION_UPDATE.equals(action) || intent == null) {
-      playing = intent == null || intent.getBooleanExtra(EXTRA_PLAYING, true);
-      if (intent != null) {
-        String nextTitle = intent.getStringExtra(EXTRA_TITLE);
-        String nextChannel = intent.getStringExtra(EXTRA_CHANNEL);
-        if (nextTitle != null && !nextTitle.isEmpty()) title = nextTitle;
-        if (nextChannel != null && !nextChannel.isEmpty()) channel = nextChannel;
-      }
+    if (ACTION_UPDATE.equals(action)) {
+      playing = intent.getBooleanExtra(EXTRA_PLAYING, true);
+      String nextTitle = intent.getStringExtra(EXTRA_TITLE);
+      String nextChannel = intent.getStringExtra(EXTRA_CHANNEL);
+      if (nextTitle != null && !nextTitle.isEmpty()) title = nextTitle;
+      if (nextChannel != null && !nextChannel.isEmpty()) channel = nextChannel;
     }
 
     update();
@@ -176,7 +181,6 @@ public class PlaybackService extends Service {
               | PlaybackState.ACTION_PAUSE
               | PlaybackState.ACTION_PLAY_PAUSE
               | PlaybackState.ACTION_STOP
-              | PlaybackState.ACTION_SEEK_TO
               | PlaybackState.ACTION_SKIP_TO_NEXT)
           .setState(
               playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,

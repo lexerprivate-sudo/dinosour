@@ -497,7 +497,8 @@ async function mountFeed(root, seeds) {
       busy = false;
       if (alive()) {
         paint();
-        if (added) maybeMore();
+        // The IntersectionObserver is the sole page-fetch trigger; recursing
+        // here fetched every page regardless of where the user had scrolled.
       }
     }
   };
@@ -527,12 +528,7 @@ async function mountFeed(root, seeds) {
   );
   observer.observe(sentinel);
 
-  const onScroll = () => maybeMore();
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll, { passive: true });
   root.__feedCleanup = () => {
-    window.removeEventListener('scroll', onScroll);
-    window.removeEventListener('resize', onScroll);
     observer.disconnect();
   };
 
@@ -1911,6 +1907,9 @@ export function mountRemoteWatch(root, id) {
       skippedError = false;
       meta.length = video.length || '';
       endSuppressed = false;
+      // Hidden suggestions were dismissed for the OLD song; don't carry them
+      // into the new one after an in-place swap.
+      hiddenSuggested.clear();
       playerEpoch += 1;
       // Ignore the old video's trailing messages for a short window; YouTube's
       // IFrame API does not re-send initialDelivery after loadVideoById.
