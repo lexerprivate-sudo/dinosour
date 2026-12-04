@@ -568,6 +568,7 @@ function initPreviews() {
 const TOPIC_IDEAS = ['Gaming', 'Football', 'Cooking', 'News', 'Comedy', 'Science', 'Movies', 'Workout'];
 
 let sheetEl = null;
+let sheetReturnFocus = null;
 let sheetChanged = false;
 let topicsChangedHook = null;
 
@@ -618,6 +619,7 @@ function topicsSheetHtml() {
 
 function openTopics() {
   closeTopics(true);
+  sheetReturnFocus = document.activeElement;
   sheetChanged = false;
   sheetEl = document.createElement('div');
   sheetEl.className = 'sheet-scrim';
@@ -700,6 +702,22 @@ function openTopics() {
 
 function onSheetKey(event) {
   if (event.key === 'Escape') closeTopics();
+  if (event.key !== 'Tab' || !sheetEl) return;
+  const focusables = [...sheetEl.querySelectorAll('button:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')]
+    .filter((n) => !n.hidden && n.offsetParent !== null);
+  if (!focusables.length) return;
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  } else if (!sheetEl.contains(document.activeElement)) {
+    event.preventDefault();
+    first.focus();
+  }
 }
 
 function closeTopics(silent = false) {
@@ -708,6 +726,9 @@ function closeTopics(silent = false) {
   sheetEl.remove();
   sheetEl = null;
   document.body.classList.remove('sheet-open');
+  const back = sheetReturnFocus;
+  sheetReturnFocus = null;
+  if (back?.isConnected && typeof back.focus === 'function') back.focus();
 
   if (!silent && sheetChanged) {
     const wrap = view.querySelector('.chips-wrap');

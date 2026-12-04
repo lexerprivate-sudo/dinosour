@@ -40,7 +40,12 @@
 <script>
   try {
     var pref = JSON.parse(localStorage.getItem('dinosour.v1') || localStorage.getItem('watch.v1') || localStorage.getItem('tot.v1') || '{}');
-    if (pref.theme === 'light') document.documentElement.dataset.theme = 'light';
+    if (pref.theme === 'light') {
+      document.documentElement.dataset.theme = 'light';
+      // Avoid dark browser chrome flashing before app.js applies the theme.
+      var themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) themeMeta.content = '#ffffff';
+    }
   } catch (e) {}
 </script>
 </head>

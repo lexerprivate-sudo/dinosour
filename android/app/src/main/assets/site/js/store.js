@@ -122,6 +122,15 @@ function read() {
       if (expected && Array.isArray(expected) && !Array.isArray(value)) continue;
       if (expected && typeof expected === 'object' && !Array.isArray(expected) &&
           (value === null || typeof value !== 'object' || Array.isArray(value))) continue;
+      // Corrupt scalar prefs used to reach the media elements and throw.
+      if (expected && typeof expected !== 'object') {
+        if (typeof expected === 'number' &&
+            (typeof value !== 'number' || !Number.isFinite(value))) continue;
+        if (typeof expected === 'boolean' && typeof value !== 'boolean') continue;
+        if (typeof expected === 'string' && typeof value !== 'string') continue;
+        if (key === 'volume' && (value < 0 || value > 1)) continue;
+        if (key === 'rate' && (value < 0.25 || value > 2)) continue;
+      }
       merged[key] = value;
     }
     return merged;
