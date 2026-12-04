@@ -891,3 +891,17 @@ export const store = {
     this.save();
   },
 };
+
+/* Two tabs used to last-write-wins and silently clobber each other's library.
+   Re-read the shared state when another tab writes it. read() re-applies the
+   usual type coercion, so a hand-edited/corrupt payload stays harmless. */
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== KEY || event.newValue == null) return;
+    try {
+      store.state = read();
+    } catch {
+      /* ignore malformed cross-tab payloads */
+    }
+  });
+}

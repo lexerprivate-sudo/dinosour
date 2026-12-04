@@ -216,10 +216,17 @@ async function handleApi(req, res, pathname) {
     return sendJson(res, 404, { ok: false, error: 'Unknown API route.' });
   } catch (err) {
     console.error('API error:', err?.message || err);
-    return sendJson(res, 502, {
+    // Preserve upstream 429/timeout statuses (and Retry-After) instead of
+    // collapsing everything into a generic 502 that clients cannot react to.
+    const status = Number.isInteger(err?.status) && err.status >= 400 && err.status < 600
+      ? err.status
+      : 502;
+    const body = {
       ok: false,
-      error: 'The upstream service is unavailable right now.',
-    });
+      error: err?.message || 'The upstream service is unavailable right now.',
+    };
+    if (err?.retryAfter) body.retryAfter = err.retryAfter;
+    return sendJson(res, status, body);
   }
 }
 

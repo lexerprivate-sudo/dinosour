@@ -12,7 +12,8 @@ export async function onRequestGet({ request }) {
     }));
   }
 
-  return cachedJson(request, 21600, async () => {
+  // Short TTL: a 6h cache froze transient UNPLAYABLE/LOGIN_REQUIRED states.
+  return cachedJson(request, 600, async () => {
     const info = await videoInfo(id);
     if (!info) return { status: 404, body: { ok: false, error: 'Video not found.' } };
     return { body: info };
