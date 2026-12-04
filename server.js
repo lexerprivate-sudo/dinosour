@@ -132,12 +132,12 @@ function sendFile(req, res, file, stat, { cache, rangeOk }) {
 }
 
 const apiCache = new Map();
-const API_TTL = { search: 120_000, suggest: 3_600_000, video: 21_600_000 };
+const API_TTL = { search: 120_000, suggest: 3_600_000, video: 600_000 };
 
 function cacheGet(key) {
   const hit = apiCache.get(key);
   if (!hit) return null;
-  if (hit.expires < Date.now()) {
+  if (hit.expires <= Date.now()) {
     apiCache.delete(key);
     return null;
   }

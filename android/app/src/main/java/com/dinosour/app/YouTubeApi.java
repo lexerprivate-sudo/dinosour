@@ -441,8 +441,18 @@ final class YouTubeApi {
     if (item == null) return null;
     try {
       String url = item.optString("url", "");
-      String id = url.contains("v=") ? url.substring(url.indexOf("v=") + 2) : "";
-      if (id.isEmpty()) return null;
+      String id = null;
+      try {
+        // Piped item URLs can carry extra query params; take just "v".
+        id = android.net.Uri.parse(url).getQueryParameter("v");
+      } catch (Throwable ignored) {
+      }
+      if (id == null || id.isEmpty()) id = url.contains("v=") ? url.substring(url.indexOf("v=") + 2) : "";
+      if (id != null) {
+        int amp = id.indexOf('&');
+        if (amp >= 0) id = id.substring(0, amp);
+      }
+      if (id == null || id.isEmpty()) return null;
 
       JSONObject out = new JSONObject();
       out.put("id", id);

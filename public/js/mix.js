@@ -10,6 +10,7 @@
  */
 
 import { videoInfo } from './yt.js';
+import { store } from './store.js';
 
 const NOISE = /\b(lyrics?|lyric|official|video|audio|music|slowed|reverb|sped|up|nightcore|remix|cover|karaoke|visualizer|visualiser|live|acoustic|full|album|hd|hq|4k|1080p|720p|cc|sub|español|english|version|by|the|from|with|feat|ft)\b/gi;
 
@@ -396,6 +397,8 @@ export function withSeedTrack(tracks, seed) {
   const list = [...(tracks || [])];
   const first = mixSeedTrack(seed);
   if (!first) return list;
+  // A seed hidden by a channel/keyword filter must not be force-added back.
+  if (store.isFiltered(seed)) return list.filter((v) => v?.id !== first.id);
   const at = list.findIndex((v) => v && v.id === first.id);
   if (at >= 0) list.splice(at, 1);
   return [first, ...list].slice(0, 30);

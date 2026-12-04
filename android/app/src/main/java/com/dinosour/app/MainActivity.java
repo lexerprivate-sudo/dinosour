@@ -679,6 +679,7 @@ public class MainActivity extends Activity {
 
     @JavascriptInterface
     public String readyVersion() {
+      if (!trustedCaller()) return "";
       SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
       String pending = prefs.getString(KEY_PENDING_VERSION, "");
       if (pending.isEmpty() || !isNewer(pending, currentVersion())) return "";
@@ -750,6 +751,7 @@ public class MainActivity extends Activity {
     /** Background playback: whether the app is exempt from battery optimization. */
     @JavascriptInterface
     public boolean isIgnoringBatteryOptimizations() {
+      if (!trustedCaller()) return false;
       if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true;
       PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
       return pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
