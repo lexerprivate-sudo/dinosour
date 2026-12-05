@@ -683,7 +683,7 @@ export const store = {
     if (list.some((v) => v.id === id)) return false;
     const without = this.queueList().filter((v) => v.id !== id).slice(0, 29);
     // Clamp below the cap so the just-inserted entry survives the slice(0,30).
-    const cursor = Math.min(Number(this.state.nextCursor) || 0, without.length);
+    const cursor = Math.max(0, Math.min(Number(this.state.nextCursor) || 0, without.length));
     without.splice(cursor, 0, {
       id,
       title: video.title || 'YouTube video',

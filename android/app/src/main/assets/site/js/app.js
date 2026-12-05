@@ -368,6 +368,26 @@ document.addEventListener('pointerdown', (e) => {
 
 /* ------------------------------------------------------------ links + menus */
 
+/* Channel links inside result cards are spans (an <a> cannot nest inside the
+   card's outer <a>), so route them from the capture phase before the card's
+   own link handler navigates to the video. */
+document.addEventListener('click', (e) => {
+  const ch = e.target.closest?.('[data-channel-href]');
+  if (!ch) return;
+  e.preventDefault();
+  e.stopPropagation();
+  navigate(ch.dataset.channelHref);
+}, true);
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const ch = e.target.closest?.('[data-channel-href]');
+  if (!ch) return;
+  e.preventDefault();
+  e.stopPropagation();
+  navigate(ch.dataset.channelHref);
+}, true);
+
 document.addEventListener('click', (e) => {
   const link = e.target.closest('a[data-link]');
   if (link) {
@@ -1268,6 +1288,10 @@ function renderRoute() {
     console.error(err);
     view.innerHTML = `<div class="page"><div class="empty"><div class="empty-icon">${icon('film')}</div><h2>Something went wrong</h2><p>${esc(err.message || 'Unexpected error')}</p><a class="btn-primary" href="/" data-link>Back to home</a></div></div>`;
   }
+  // Navigation replaced #view; move focus there so keyboard/screen-reader
+  // users aren't dropped back to <body>.
+  view.tabIndex = -1;
+  view.focus({ preventScroll: true });
 
   document.title = title ? `${title} — ${SITE_NAME}` : SITE_NAME;
   // Restore a previous entry's scroll only on genuine Back/Forward. A push

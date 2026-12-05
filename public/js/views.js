@@ -176,7 +176,9 @@ export async function mountTrending(root, { period, category, sort } = {}) {
   const state = {
     period: TREND_PERIODS.some(([key]) => key === period) ? period : prefs.period,
     sort: sort === 'newest' || sort === 'views' ? sort : prefs.sort,
-    category: category || prefs.category,
+    category: [category, prefs.category].find(
+      (c) => c && store.trendingCategoryNames().includes(c)
+    ) || 'All',
     loaded: new Set(),
     cache: new Map(),
     limits: new Map(),
@@ -497,8 +499,9 @@ async function mountFeed(root, seeds) {
       busy = false;
       if (alive()) {
         paint();
-        // The IntersectionObserver is the sole page-fetch trigger; recursing
-        // here fetched every page regardless of where the user had scrolled.
+        // No fresh cards means the sentinel never moves, so the observer
+        // cannot re-fire. Surface Retry instead of stalling the feed forever.
+        if (!added && !exhausted && !failed) failed = true;
       }
     }
   };
@@ -711,6 +714,9 @@ export function mountWatch(root, video, next) {
     // Autoplay off must stop any running end-card countdown immediately.
     if (!on) {
       try { player.hideEndCard(); } catch {}
+    } else if (player.media?.ended) {
+      // Re-enabling after the video ended must restart the countdown.
+      try { player.showEndCard(); } catch {}
     }
     toast(on ? 'Autoplay on' : 'Autoplay off');
   });
@@ -1213,7 +1219,7 @@ function ytResultItemHtml(v) {
     <div class="result-info">
       <h3 class="result-title">${esc(v.title)}</h3>
       <div class="result-meta">${esc(meta || 'YouTube')}</div>
-      <div class="result-channel"><a class="account-link" href="/channel/${encodeURIComponent(v.channelId || v.channel)}?yt=1&name=${encodeURIComponent(v.channel)}" data-link title="Only ${esc(v.channel)} videos">${avatar({ name: v.channel, color: colorFor(v.channel) })}<span>${esc(v.channel)}</span></a></div>
+      <div class="result-channel"><span class="account-link" data-channel-href="/channel/${encodeURIComponent(v.channelId || v.channel)}?yt=1&name=${encodeURIComponent(v.channel)}" title="Only ${esc(v.channel)} videos" role="link" tabindex="0">${avatar({ name: v.channel, color: colorFor(v.channel) })}<span>${esc(v.channel)}</span></span></div>
       ${desc ? `<div class="result-desc">${esc(desc)}</div>` : ''}
     </div>
   </a>`;
