@@ -98,7 +98,9 @@ function sendFile(req, res, file, stat, { cache, rangeOk }) {
     return;
   }
 
-  const range = rangeOk ? parseRange(req.headers.range, stat.size) : null;
+  const ifRange = req.headers['if-range'];
+  const staleRange = !!ifRange && ifRange !== '*' && ifRange !== etag;
+  const range = rangeOk && !staleRange ? parseRange(req.headers.range, stat.size) : null;
   if (range?.invalid) {
     res.writeHead(416, { 'Content-Range': `bytes */${stat.size}`, 'Accept-Ranges': 'bytes' });
     res.end();

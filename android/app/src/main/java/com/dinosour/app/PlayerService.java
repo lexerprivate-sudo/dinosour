@@ -145,6 +145,10 @@ public class PlayerService extends MediaSessionService {
         }
         if ("com.dinosour.app.MEDIA_NEXT".equals(intent.getAction())) {
             MainActivity.sendMediaCommand("next");
+            // A dead/empty service must not keep a foreground notification and
+            // wake lock alive just to forward a Next command to the page.
+            Player p = session == null ? null : session.getPlayer();
+            if (p == null || p.getMediaItemCount() == 0) stopSelf();
             return START_STICKY;
         }
         String action = intent != null ? intent.getAction() : null;

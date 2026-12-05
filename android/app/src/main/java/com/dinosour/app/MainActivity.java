@@ -539,12 +539,18 @@ public class MainActivity extends Activity {
           }
         }
       }
-      // A truncated download (short read) or an HTML error page must not be
-      // marked ready for installation.
-      if (total > 0 && read != total) return false;
-      byte[] magic = new byte[2];
-      try (java.io.FileInputStream check = new java.io.FileInputStream(file)) {
-        if (check.read(magic) != 2 || magic[0] != 'P' || magic[1] != 'K') return false;
+      // A truncated download or HTML/ZIP-less error page must not be marked
+      // ready for installation — and must not leave a stale APK on disk.
+      boolean valid = total <= 0 || read == total;
+      if (valid) {
+        byte[] magic = new byte[2];
+        try (java.io.FileInputStream check = new java.io.FileInputStream(file)) {
+          if (check.read(magic) != 2 || magic[0] != 'P' || magic[1] != 'K') valid = false;
+        }
+      }
+      if (!valid) {
+        if (file.exists()) file.delete();
+        return false;
       }
       return true;
     } catch (Exception error) {
@@ -1021,7 +1027,12 @@ public class MainActivity extends Activity {
       byte[] buffer = new byte[8192];
       int n;
       while ((n = stream.read(buffer)) != -1) out.write(buffer, 0, n);
-      return new JSONObject(out.toString("UTF-8"));
+      String body = out.toString("UTF-8");
+      if (code < 200 || code >= 300) {
+        // GitHub 403 rate-limit JSON must not be parsed as a successful check.
+        throw new Exception("HTTP " + code + ": " + body.substring(0, Math.min(body.length(), 200)));
+      }
+      return new JSONObject(body);
     } finally {
       conn.disconnect();
     }

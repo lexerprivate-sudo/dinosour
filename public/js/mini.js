@@ -102,6 +102,23 @@ const mediaTarget = {
   },
 };
 
+/* Replay the current mini track from the start (Repeat One). */
+function replayMini() {
+  send({ event: 'command', func: 'seekTo', args: [0, false] });
+  send({ event: 'command', func: 'playVideo', args: [] });
+  track.position = 0;
+  paintProgress();
+  wantPlaying = true;
+  pausedByUser = false;
+  lastAdvance = Date.now();
+  lastResumeAt = Date.now();
+  const rate = Number(store.state.ytRate) || 1;
+  expectedEndAt = track.duration
+    ? Date.now() + Math.max(1000, (track.duration * 1000) / rate)
+    : 0;
+  armMiniEndWatchdog();
+}
+
 /* Retry playVideo only while the app is backgrounded and playback is wanted.
    This counteracts YouTube pausing a hidden embed without fighting a manual
    pause from the notification or lock screen. */
@@ -124,18 +141,7 @@ function armMiniEndWatchdog() {
   miniEndWatchdog = setInterval(() => {
     if (!track.id || !wantPlaying || pausedByUser) return;
     if (!expectedEndAt || Date.now() < expectedEndAt) return;
-    if (store.repeatMode() === 'one') {
-      // Mirror the watch page: repeat one replays this video from the start.
-      const dur = track.duration || 0;
-      if (dur) {
-        expectedEndAt = Date.now() + dur * 1000;
-        send({ event: 'command', func: 'seekTo', args: [0, false] });
-        send({ event: 'command', func: 'playVideo', args: [] });
-      } else {
-        expectedEndAt = Date.now() + 1000;
-      }
-      return;
-    }
+    if (store.repeatMode() === 'one') { replayMini(); return; }
     mediaTarget.next();
   }, 1000);
 }
@@ -228,7 +234,7 @@ function onMessage(event) {
     // hidden mini iframe still advances through the queue when the embed
     // stops reporting state.
     if (wantPlaying && !pausedByUser) {
-      expectedEndAt = Date.now() + Math.max(1000, (track.duration - (typeof info.currentTime === 'number' ? info.currentTime : track.position)) * 1000);
+      expectedEndAt = Date.now() + Math.max(1000, (track.duration - (typeof info.currentTime === 'number' ? info.currentTime : track.position)) * 1000 / (Number(store.state.ytRate) || 1));
       armMiniEndWatchdog();
     }
   }
@@ -248,11 +254,12 @@ function onMessage(event) {
     if (track.duration && wantPlaying && !pausedByUser) {
       // Keep the wall-clock end estimate fresh so the hidden-embed watchdog
       // can advance the queue when the embed stops reporting state.
-      expectedEndAt = Date.now() + Math.max(1000, (track.duration - track.position) * 1000);
+      expectedEndAt = Date.now() + Math.max(1000, (track.duration - track.position) * 1000 / (Number(store.state.ytRate) || 1));
       armMiniEndWatchdog();
     }
     if (track.duration && track.position >= track.duration - 2) {
       store.removeResume(track.id);
+      if (store.repeatMode() === 'one') { replayMini(); return; }
       // Let the queue continue when autoplay is on, instead of just closing.
       if (store.state.autoplay && !pausedByUser) {
         const hadNext = store.queueList().some((v) => v && v.id && v.id !== track.id);
@@ -274,6 +281,7 @@ function onMessage(event) {
     if (info.playerState === 0) {
       wantPlaying = false;
       store.removeResume(track.id);
+      if (store.repeatMode() === 'one') { replayMini(); return; }
       if (store.state.autoplay && !pausedByUser) {
         const hadNext = store.queueList().some((v) => v && v.id && v.id !== track.id);
         mediaTarget.next();

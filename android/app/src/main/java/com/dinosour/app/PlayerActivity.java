@@ -82,6 +82,13 @@ public class PlayerActivity extends android.app.Activity {
                 PictureInPictureParams params = new PictureInPictureParams.Builder()
                         .setAutoEnterEnabled(true)
                         .setSeamlessResizeEnabled(true)
+                        .setActions(java.util.Arrays.asList(
+                                new android.app.RemoteAction(
+                                        Icon.createWithResource(this, android.R.drawable.ic_media_play),
+                                        "Play", "Play playback", pending(ACTION_PLAY, 100)),
+                                new android.app.RemoteAction(
+                                        Icon.createWithResource(this, android.R.drawable.ic_media_next),
+                                        "Next", "Play next video", pending(ACTION_NEXT, 101))))
                         .build();
                 setPictureInPictureParams(params);
             } catch (Throwable ignored) {

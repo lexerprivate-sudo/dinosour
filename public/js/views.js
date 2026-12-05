@@ -602,7 +602,7 @@ export function renderWatch(video, next) {
       <div class="desc" data-desc>
         <div class="desc-text">${esc(video.description)}</div>
         <div class="desc-tags">${(video.tags || []).map((t) => `<a href="/results?search_query=${encodeURIComponent(t)}" data-link>#${esc(t)}</a>`).join(' ')}</div>
-        <span class="desc-toggle" data-desc-toggle>Show more</span>
+        <button type="button" class="desc-toggle" data-desc-toggle>Show more</button>
       </div>
 
       <section class="comments" data-comments>${commentsSectionHtml(video)}</section>
@@ -1377,7 +1377,7 @@ export function renderRemoteWatch(id, info = null) {
 
       <div class="desc" data-desc ${info?.description ? '' : 'hidden'}>
         <div class="desc-text" data-yt-text>${esc(info?.description || '')}</div>
-        <span class="desc-toggle" data-desc-toggle>Show more</span>
+        <button type="button" class="desc-toggle" data-desc-toggle>Show more</button>
       </div>
     </div>
 
@@ -1717,7 +1717,7 @@ export function mountRemoteWatch(root, id) {
     lastAdvance = Date.now();
     lastNudge = 0;
     if (duration) {
-      expectedEndAt = Date.now() + Math.max(1000, (duration - position) * 1000);
+      expectedEndAt = Date.now() + Math.max(1000, (duration - position) * 1000 / (Number(currentRate()) || 1));
       armEndWatchdog();
     }
     if (!keepAliveTimer) keepAliveTimer = setInterval(nudgePlayback, 2000);
@@ -1951,7 +1951,7 @@ export function mountRemoteWatch(root, id) {
       }
       const guess = parseLength(video.length || '');
       if (guess) {
-        expectedEndAt = Date.now() + guess * 1000;
+        expectedEndAt = Date.now() + guess * 1000 / (Number(currentRate()) || 1);
         armEndWatchdog();
       }
       if (!keepAliveTimer && frame) keepAliveTimer = setInterval(nudgePlayback, 2000);
@@ -2197,7 +2197,7 @@ export function mountRemoteWatch(root, id) {
       if (duration) {
         // Refresh the hidden-tab end estimate from real playback progress.
         if (wantPlaying && !pausedByUser) {
-          expectedEndAt = Date.now() + Math.max(1000, (duration - position) * 1000);
+          expectedEndAt = Date.now() + Math.max(1000, (duration - position) * 1000 / (Number(currentRate()) || 1));
           if (isHidden()) armEndWatchdog();
         }
         maybeSeek();
@@ -2219,7 +2219,7 @@ export function mountRemoteWatch(root, id) {
       lastAdvance = Date.now();
       lastResumeAt = Date.now();
       if (isHidden() && duration) {
-        expectedEndAt = Date.now() + Math.max(1000, (duration - position) * 1000);
+        expectedEndAt = Date.now() + Math.max(1000, (duration - position) * 1000 / (Number(currentRate()) || 1));
         armEndWatchdog();
       }
     } else if (state === 0 || state === 2) {
@@ -2319,7 +2319,7 @@ export function mountRemoteWatch(root, id) {
         const total = duration || parseLength(meta.length);
         const left = total ? Math.max(1000, (total - position) * 1000) : 0;
         if (left) {
-          expectedEndAt = Date.now() + left;
+          expectedEndAt = Date.now() + left / (Number(currentRate()) || 1);
           armEndWatchdog();
         }
         // Keep audio alive in a real background browser tab too.
