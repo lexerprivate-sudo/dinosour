@@ -433,6 +433,11 @@ document.addEventListener('click', (e) => {
     const channel = hideChannel.dataset.ytHideChannel;
     store.addHiddenChannel(channel);
     toast(`Hidden ${channel}`);
+    // Remove already-rendered cards for that channel; the filter only applies
+    // to future results otherwise, so hidden videos stay on screen.
+    view.querySelectorAll('[data-yt-hide-channel]').forEach((btn) => {
+      if (btn.dataset.ytHideChannel === channel) btn.closest('.card')?.remove();
+    });
     return;
   }
 

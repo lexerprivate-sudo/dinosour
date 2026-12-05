@@ -58,6 +58,7 @@ export function closeMenu() {
   openMenuCleanup = null;
   const anchor = menuAnchor;
   menuAnchor = null;
+  try { anchor?.setAttribute?.('aria-expanded', 'false'); } catch {}
   // Activating a menu item removes the menu; drop focus back to its anchor
   // instead of leaving keyboard users on <body>.
   if (anchor?.isConnected && typeof anchor.focus === 'function' &&
@@ -69,6 +70,7 @@ export function closeMenu() {
 export function openMenu(anchor, items) {
   closeMenu();
   menuAnchor = anchor;
+  try { anchor.setAttribute('aria-expanded', 'true'); } catch {}
   const menu = document.createElement('div');
   menu.className = 'menu';
   menu.setAttribute('role', 'menu');
@@ -97,6 +99,8 @@ export function openMenu(anchor, items) {
   menu.style.left = `${left}px`;
   menu.style.top = `${top}px`;
   menu.style.visibility = '';
+  // Move keyboard focus into the menu as an aria-modal-style popup should.
+  menu.querySelector('[role="menuitem"]')?.focus?.();
 
   menu.querySelectorAll('[data-key]').forEach((b) => {
     b.addEventListener('click', () => {

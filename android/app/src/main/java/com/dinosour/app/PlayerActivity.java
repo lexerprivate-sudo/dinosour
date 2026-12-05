@@ -146,9 +146,9 @@ public class PlayerActivity extends android.app.Activity {
     }
 
     private void startVideo() {
-        if (videoId == null || videoId.isEmpty() || videoId.equals(lastStartedVideoId)) return;
-        // PiP reuses the activity while the service is already playing; sending
-        // the same URL again restarted ExoPlayer from 0:00.
+        if (videoId == null || videoId.isEmpty()) return;
+        // Don't skip solely on lastStartedVideoId: the service may have died
+        // while this activity stayed alive, so re-send the start request.
         if (PlayerService.isPlayingVideo(videoId)) {
             lastStartedVideoId = videoId;
             return;

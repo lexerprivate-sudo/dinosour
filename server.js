@@ -192,7 +192,13 @@ async function handleApi(req, res, pathname) {
       const cached = cacheGet(key);
       if (cached) return sendJson(res, 200, cached);
 
-      const suggestions = await suggestYouTube(q).catch(() => []);
+      let suggestions;
+      try {
+        suggestions = await suggestYouTube(q);
+      } catch (err) {
+        if (err?.status) throw err;
+        suggestions = [];
+      }
       const body = { suggestions };
       // Don't cache an empty response from a failed/rate-limited upstream.
       if (suggestions.length) cacheSet(key, body, API_TTL.suggest);

@@ -226,7 +226,8 @@ public class PlayerService extends MediaSessionService {
                 if (!destroyed) MainActivity.notifyNativeFailure(requestedId);
                 android.util.Log.w("DinosourPlayer", "stream extraction failed", error);
             } finally {
-                loading = false;
+                // A superseded load must not clear the flag for a newer one.
+                if (generation == loadGeneration) loading = false;
             }
         }).start();
         return START_STICKY;

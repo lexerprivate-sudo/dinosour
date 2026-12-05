@@ -9,7 +9,14 @@ export async function onRequestGet({ request }) {
   // Keep the fetch inside build() so a cache hit does not call Google at all.
   // A transient/failed upstream must not poison the cache for an hour.
   return cachedJson(request, 3600, async () => {
-    const suggestions = await suggestYouTube(q).catch(() => []);
+    let suggestions;
+    try {
+      suggestions = await suggestYouTube(q);
+    } catch (err) {
+      // Upstream rate limits must stay visible, not become an empty success.
+      if (err?.status) throw err;
+      suggestions = [];
+    }
     return {
       body: { suggestions },
       maxAge: suggestions.length ? 3600 : 0,

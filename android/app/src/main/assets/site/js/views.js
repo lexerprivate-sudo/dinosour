@@ -1232,8 +1232,10 @@ function queueAttrs(v) {
 }
 
 function queueItemHtml(v) {
+  const filter = store.accountFilter();
+  const acct = filter?.id ? `&acct=${encodeURIComponent(filter.id)}` : '';
   return `<div class="queue-item">
-    <a class="queue-link" href="/watch/yt/${encodeURIComponent(v.id)}" data-link>
+    <a class="queue-link" href="/watch/yt/${encodeURIComponent(v.id)}${acct}" data-link>
       <span class="queue-thumb">
         <img src="${esc(v.thumb)}" alt="" loading="lazy" width="168" height="94">
         ${v.length ? `<span class="duration">${esc(v.length)}</span>` : ''}
@@ -1589,6 +1591,7 @@ export function mountRemoteWatch(root, id) {
     root.prepend(banner);
     banner.querySelector('[data-account-off]')?.addEventListener('click', () => {
       store.clearAccountFilter();
+      store.clearAccountQueue(activeAccount.name);
       banner.remove();
       toast('Account-only mode is off.');
     });
@@ -2481,7 +2484,7 @@ export function mountRemoteWatch(root, id) {
         /* storage may be unavailable */
       }
       // Always build a fresh 20-track mix; the related rail is only 12 items.
-      const tracks = await buildMix(seed, searchYouTube, { count: 20, topic }).catch(async () => {
+      let tracks = await buildMix(seed, searchYouTube, { count: 20, topic }).catch(async () => {
         const fallback = await searchYouTube(String(meta.title || '').split('|')[0].trim());
         return fallback.videos || [];
       });
@@ -3441,6 +3444,7 @@ export async function mountAccount(root, { id, name } = {}) {
   toggleBtn?.addEventListener('click', () => {
     if (store.accountFilter()?.id === id) {
       store.clearAccountFilter();
+      store.clearAccountQueue(label);
       setStatus('Account-only autoplay is off.');
     } else {
       store.setAccountFilter(id, label);

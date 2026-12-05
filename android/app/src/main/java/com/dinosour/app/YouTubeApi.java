@@ -495,7 +495,11 @@ final class YouTubeApi {
 
   private static long number(String value) {
     try {
-      return Long.parseLong(value.replaceAll("[^0-9].*$", ""));
+      StringBuilder digits = new StringBuilder();
+      for (char c : String.valueOf(value).toCharArray()) {
+        if (Character.isDigit(c)) digits.append(c);
+      }
+      return digits.length() == 0 ? 0 : Long.parseLong(digits.toString());
     } catch (Exception ignored) {
       return 0;
     }

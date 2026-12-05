@@ -290,7 +290,10 @@ export async function searchFallback(query, { continuation } = {}) {
 export async function searchAll(query, options = {}) {
   try {
     return await searchYouTube(query, options);
-  } catch {
-    return await searchFallback(query, options);
+  } catch (err) {
+    // Actionable upstream statuses must reach the caller so /api/search can
+    // preserve 429/5xx and Retry-After instead of masking them as a fallback.
+    if (err?.status === 429 || (err?.status >= 500 && err?.status < 600)) throw err;
   }
+  return await searchFallback(query, options);
 }

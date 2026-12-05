@@ -1048,7 +1048,11 @@ public class MainActivity extends Activity {
 
   private static int number(String value) {
     try {
-      return Integer.parseInt(value.replaceAll("[^0-9].*$", ""));
+      StringBuilder digits = new StringBuilder();
+      for (char c : String.valueOf(value).toCharArray()) {
+        if (Character.isDigit(c)) digits.append(c);
+      }
+      return digits.length() == 0 ? 0 : Integer.parseInt(digits.toString());
     } catch (Exception error) {
       return 0;
     }
