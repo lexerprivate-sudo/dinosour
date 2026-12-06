@@ -116,10 +116,16 @@ public class PlayerService extends MediaSessionService {
                     .setContentText("YouTube")
                     .setSmallIcon(R.drawable.ic_stat_play)
                     .setOngoing(true);
-            startForeground(
-                    NOTIFICATION_ID,
-                    notification.build(),
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            // The 3-arg startForeground overload only exists on API 29+;
+            // Android 8–9 must use the 2-arg form with the same channel.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(
+                        NOTIFICATION_ID,
+                        notification.build(),
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            } else {
+                startForeground(NOTIFICATION_ID, notification.build());
+            }
         } else {
             Notification.Builder notification = new Notification.Builder(this)
                     .setContentTitle("dinosour")

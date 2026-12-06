@@ -37,6 +37,7 @@ export async function cachedJson(request, maxAge, build) {
       ok: false,
       error: err?.message || 'The upstream service is unavailable right now.',
       status,
+      ...(err?.retryAfter ? { retryAfter: err.retryAfter } : {}),
     }, { status });
   }
   const { body, status = 200, maxAge: builtMaxAge } = built;

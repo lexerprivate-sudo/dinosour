@@ -3,7 +3,7 @@
 import { channelById, loadCatalog, relatedFor, searchChannels, searchVideos, videoById } from './data.js';
 import { store } from './store.js';
 import { $, $$, APP_MODE, compact, debounce, esc, icon, prefersReducedMotion } from './util.js';
-import { closeMenu, navigate, openMenu, openPrompt, toast } from './ui.js';
+import { closeMenu, closePrompt, navigate, openMenu, openPrompt, toast } from './ui.js';
 import { attachStream, detachStream } from './stream.js';
 import { suggestYouTube } from './yt.js';
 import { closeMini, openMini } from './mini.js';
@@ -1117,6 +1117,7 @@ function renderRoute() {
   view.__feedCleanup?.();
   view.__feedCleanup = null;
   closeTopics(true);
+  closePrompt();
   topicsChangedHook = null;
   window.__dinosourNative = null;
   closeMenu();

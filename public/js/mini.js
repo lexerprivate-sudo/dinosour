@@ -136,10 +136,12 @@ function armMiniEndWatchdog() {
   if (miniEndWatchdog) clearInterval(miniEndWatchdog);
   miniEndWatchdog = null;
   if (!track.id || !wantPlaying || pausedByUser) return;
+  if (isAppVisible()) return;
   if (!store.state.autoplay) return;
   if (!expectedEndAt) return;
   miniEndWatchdog = setInterval(() => {
     if (!track.id || !wantPlaying || pausedByUser) return;
+    if (isAppVisible()) return;
     if (!expectedEndAt || Date.now() < expectedEndAt) return;
     if (store.repeatMode() === 'one') { replayMini(); return; }
     mediaTarget.next();

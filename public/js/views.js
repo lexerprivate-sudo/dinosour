@@ -1509,7 +1509,11 @@ export function mountRemoteWatch(root, id) {
   sleepBtn?.addEventListener('click', () => {
     const current = Number(store.state.sleepTimer) || 0;
     const idx = SLEEP_OPTIONS.indexOf(current);
-    const next = SLEEP_OPTIONS[(idx + 1) % SLEEP_OPTIONS.length];
+    // A re-armed timer can hold a remaining-minute value not in the option
+    // list; treat it as active and advance to the next larger option.
+    const next = idx < 0
+      ? (SLEEP_OPTIONS.find((v) => v > current) ?? 0)
+      : SLEEP_OPTIONS[(idx + 1) % SLEEP_OPTIONS.length];
     armSleepTimer(next);
   });
   refreshSleepLabel();
@@ -1602,7 +1606,7 @@ export function mountRemoteWatch(root, id) {
     if (next === reportedPlaying) return;
     reportedPlaying = next;
     reportMedia(next, meta.title, meta.channel);
-    updateWebMediaState(next, position, duration);
+    updateWebMediaState(next, position, duration, currentRate());
   };
 
   const send = (payload) => {
@@ -2197,7 +2201,7 @@ export function mountRemoteWatch(root, id) {
       }
       position = info.currentTime;
       // Keep the lock-screen seekbar current (independent of play/pause changes).
-      updateWebMediaState(playing, position, duration);
+      updateWebMediaState(playing, position, duration, currentRate());
       // Don't wait for playerState: several videos omit it from infoDelivery.
       if (duration) {
         // Refresh the hidden-tab end estimate from real playback progress.
