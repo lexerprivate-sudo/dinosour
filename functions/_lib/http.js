@@ -6,6 +6,7 @@ export function json(body, { status = 200, maxAge = 0 } = {}) {
     headers: {
       'content-type': 'application/json; charset=utf-8',
       'cache-control': maxAge > 0 ? `public, max-age=${maxAge}, s-maxage=${maxAge}` : 'no-store',
+      ...(body?.retryAfter ? { 'retry-after': String(body.retryAfter) } : {}),
     },
   });
 }

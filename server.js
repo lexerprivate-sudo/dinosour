@@ -158,6 +158,7 @@ function sendJson(res, status, body) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
+    ...(body?.retryAfter ? { 'Retry-After': String(body.retryAfter) } : {}),
   });
   res.end(JSON.stringify(body));
 }

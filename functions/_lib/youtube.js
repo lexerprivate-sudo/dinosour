@@ -45,6 +45,7 @@ async function request(url, init = {}) {
   if (!res.ok) {
     const err = new Error(`YouTube responded ${res.status}`);
     err.status = res.status;
+    err.retryAfter = res.headers.get('retry-after') || '';
     throw err;
   }
   return res;

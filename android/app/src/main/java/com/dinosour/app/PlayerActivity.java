@@ -254,6 +254,12 @@ public class PlayerActivity extends android.app.Activity {
         if (pipButton != null) {
             // Fade rather than hard-pop when entering/leaving PiP.
             if (isInPictureInPictureMode) {
+                // Auto-entered PiP skips enterPip(); refresh the actions from
+                // the controller so a playing video shows Pause, not Play.
+                try {
+                    refreshPipActions(controller == null || controller.getPlayWhenReady());
+                } catch (Throwable ignored) {
+                }
                 pipButton.animate().alpha(0f).setDuration(140)
                         .withEndAction(() -> pipButton.setVisibility(android.view.View.GONE));
             } else {

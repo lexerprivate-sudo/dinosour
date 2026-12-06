@@ -498,10 +498,10 @@ async function mountFeed(root, seeds) {
     } finally {
       busy = false;
       if (alive()) {
-        paint();
         // No fresh cards means the sentinel never moves, so the observer
-        // cannot re-fire. Surface Retry instead of stalling the feed forever.
+        // cannot re-fire. Set failed BEFORE paint() so Retry is rendered.
         if (!added && !exhausted && !failed) failed = true;
+        paint();
       }
     }
   };
@@ -1233,7 +1233,7 @@ function queueAttrs(v) {
 
 function queueItemHtml(v) {
   const filter = store.accountFilter();
-  const acct = filter?.id ? `&acct=${encodeURIComponent(filter.id)}` : '';
+  const acct = filter?.id ? `?acct=${encodeURIComponent(filter.id)}` : '';
   return `<div class="queue-item">
     <a class="queue-link" href="/watch/yt/${encodeURIComponent(v.id)}${acct}" data-link>
       <span class="queue-thumb">
@@ -1945,7 +1945,12 @@ export function mountRemoteWatch(root, id) {
         return;
       }
       try {
-        history.replaceState(history.state, '', `/watch/yt/${encodeURIComponent(nextId)}${accountSuffix()}`);
+        // No ?autoplay here, so accountSuffix()'s "&acct=" would corrupt the
+        // path — emit a proper query string for the in-place swap.
+        const acct = store.accountFilter()
+          ? `?acct=${encodeURIComponent(store.accountFilter().id)}`
+          : '';
+        history.replaceState(history.state, '', `/watch/yt/${encodeURIComponent(nextId)}${acct}`);
       } catch {
         /* restricted WebView */
       }
