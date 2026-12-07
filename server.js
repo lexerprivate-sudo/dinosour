@@ -175,7 +175,7 @@ async function handleApi(req, res, pathname) {
       const continuation = param('continuation').slice(0, 2048);
       if (!q && !continuation) return sendJson(res, 400, { ok: false, error: 'Missing search query.' });
 
-      const key = `search:${q}:${continuation}`;
+      const key = `search:${JSON.stringify([q, continuation])}`;
       const cached = cacheGet(key);
       if (cached) return sendJson(res, 200, cached);
 

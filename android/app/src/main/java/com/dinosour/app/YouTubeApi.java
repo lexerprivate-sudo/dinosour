@@ -424,8 +424,8 @@ final class YouTubeApi {
         out.put("query", query);
         out.put("videos", videos);
         out.put("channels", new JSONArray());
-        String next = data.optString("nextpage", "");
-        out.put("continuation", next.isEmpty() ? JSONObject.NULL : next);
+        // Piped's nextpage token isn't usable by InnerTube on later pages.
+        out.put("continuation", JSONObject.NULL);
         out.put("source", "fallback");
         return out;
       } catch (Exception ignored) {

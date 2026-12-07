@@ -277,7 +277,9 @@ export async function searchFallback(query, { continuation } = {}) {
         query: q,
         videos: items.map(pipedVideo).filter(Boolean),
         channels: [],
-        continuation: data.nextpage ? String(data.nextpage) : null,
+        // Piped's nextpage token cannot be replayed against InnerTube; exposing
+        // it made "Show more" return an empty page after a fallback search.
+        continuation: null,
         source: 'fallback',
       };
     } catch {

@@ -297,7 +297,14 @@ export async function mountTrending(root, { period, category, sort } = {}) {
   };
 
   const wireSection = (section) => {
-    section.querySelector('[data-trend-topic-add]')?.addEventListener('click', () => promptTopic(section));
+    // trendEmpty() renders this button later; delegate on the section so it
+    // works no matter when the empty state is inserted.
+    if (!section.dataset.trendAddWired) {
+      section.dataset.trendAddWired = '1';
+      section.addEventListener('click', (e) => {
+        if (e.target.closest('[data-trend-topic-add]')) promptTopic(section);
+      });
+    }
     section.querySelectorAll('[data-trend-remove]').forEach((btn) => {
       btn.addEventListener('click', () => {
         store.removeTrendingTopic(section.dataset.trendSection, btn.dataset.trendRemove);
@@ -3072,7 +3079,14 @@ function renderPlaylistPage(playlistId) {
 }
 
 export function mountLibrary(root, kind, playlistId = '') {
-  const rerender = () => window.dispatchEvent(new PopStateEvent('popstate'));
+  const rerender = () => {
+    // Don't let renderRoute() mistake this synthetic navigation for a fresh
+    // push (which scrolls to top after every library edit).
+    if (history.state?.__dinosourPush) {
+      try { history.replaceState({ ...history.state, __dinosourPush: false }, ''); } catch {}
+    }
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  };
 
   const createPlaylist = () => {
     openPrompt({

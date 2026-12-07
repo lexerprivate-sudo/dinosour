@@ -523,8 +523,8 @@ export class Player {
     this.el.classList.add('ended');
     this.saveProgress();
     if (!this.next) {
-      this.el.classList.remove('ended');
-      this.el.classList.add('paused');
+      // The replay end card is the only useful end state with no Up Next.
+      this.showEndCard();
       return;
     }
     this.showEndCard();
@@ -534,6 +534,12 @@ export class Player {
     this.endCard.classList.add('visible');
     this.el.classList.add('show-controls');
     clearInterval(this.countdownTimer);
+
+    if (!this.next) {
+      if (this.endCount) this.endCount.textContent = 'Replay this video';
+      if (this.endProgress) this.endProgress.style.width = '0%';
+      return;
+    }
 
     if (!store.state.autoplay) {
       if (this.endCount) this.endCount.textContent = 'Autoplay is off';
